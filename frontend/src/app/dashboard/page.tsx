@@ -141,6 +141,10 @@ export default function DashboardPage() {
         api.get('/borrow-requests'),
         api.get('/assets')
       ]);
+      if (!Array.isArray(requestsRes.data) || !Array.isArray(allRequestsRes.data) || !Array.isArray(assetsRes.data)) {
+        setError(t('dashboardError'));
+        return;
+      }
       setStats(statsRes.data);
       setRecentRequests(requestsRes.data);
       setAllRequests(allRequestsRes.data);
@@ -153,6 +157,7 @@ export default function DashboardPage() {
         );
         setActiveBorrows(myActive);
       }
+      setError(null);
       if (isManualRefresh) {
         toast.success(
           language === 'th' ? 'อัปเดตข้อมูลแล้ว' : 'Data Refreshed',
@@ -833,7 +838,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-left">
         
         {/* Main Borrow Trend Chart (Span 2) */}
-        <div className="lg:col-span-2 bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-sm">
+        <div className="min-w-0 lg:col-span-2 bg-white dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-sm">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white font-heading">
@@ -848,8 +853,8 @@ export default function DashboardPage() {
             </span>
           </div>
 
-          <div className="h-[280px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="w-full">
+            <ResponsiveContainer width="100%" height={280}>
               <AreaChart data={borrowTrendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="borrowGradient" x1="0" y1="0" x2="0" y2="1">

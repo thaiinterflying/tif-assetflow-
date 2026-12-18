@@ -8,15 +8,21 @@ export async function POST(request: NextRequest) {
     const user = await getAuthUser(request);
     if (!user) return unauthorized();
 
-    const formData = await request.formData();
-    const file = formData.get('file') as File;
-    if (!file) {
+    const formData = await request.formData().catch(() => null);
+    const file = formData?.get('file');
+    if (!(file instanceof File) || file.size === 0) {
       return NextResponse.json({ message: 'กรุณาเลือกไฟล์รูปภาพที่ต้องการอัปโหลด' }, { status: 400 });
     }
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-    const result = await uploadImage(buffer);
+    const result = await uploadImage(buffer).catch((error) => {
+      console.error('Cloudinary upload failed:', error);
+      return null;
+    });
+    if (!result) {
+      return NextResponse.json({ message: 'บริการอัปโหลดรูปภาพขัดข้อง กรุณาลองใหม่อีกครั้ง' }, { status: 502 });
+    }
 
     await createAuditLog(
       user.sub,
@@ -31,8 +37,8 @@ export async function POST(request: NextRequest) {
       url: result.secure_url,
       publicId: result.public_id,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Upload error:', error);
-    return NextResponse.json({ message: error.message || 'เกิดข้อผิดพลาด' }, { status: 500 });
+    return NextResponse.json({ message: 'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ' }, { status: 500 });
   }
 }

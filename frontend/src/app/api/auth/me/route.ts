@@ -4,8 +4,9 @@ import { getAuthUser, unauthorized, clearAuthCookie } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   try {
+    const optional = request.nextUrl.searchParams.get('optional') === '1';
     const authUser = await getAuthUser(request);
-    if (!authUser) return unauthorized();
+    if (!authUser) return optional ? NextResponse.json(null) : unauthorized();
 
     const user = await prisma.user.findUnique({
       where: { id: authUser.sub },
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!user) {
-      return clearAuthCookie(unauthorized('ไม่พบข้อมูลผู้ใช้งาน'));
+      return clearAuthCookie(optional ? NextResponse.json(null) : unauthorized('ไม่พบข้อมูลผู้ใช้งาน'));
     }
 
     const { password, ...result } = user;

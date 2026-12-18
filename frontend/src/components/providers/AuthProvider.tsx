@@ -59,15 +59,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * The server is the only source of truth for who is signed in.
    *
    * There is no token to inspect on this side any more: the cookie is httpOnly,
-   * so the session is confirmed by asking /api/auth/me, which reads it. A 401
-   * simply means no session.
+   * so the session is confirmed by asking /api/auth/me, which reads it.
    */
   useEffect(() => {
     let active = true;
 
     (async () => {
       try {
-        const res = await api.get('/auth/me');
+        const res = await api.get<User | null>('/auth/me', { params: { optional: 1 } });
         if (active) setUser(res.data);
       } catch {
         if (active) setUser(null);
