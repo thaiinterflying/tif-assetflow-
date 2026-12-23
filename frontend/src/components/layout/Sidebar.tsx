@@ -25,13 +25,26 @@ import {
   Activity
 } from 'lucide-react';
 
-export default function Sidebar() {
+interface SidebarProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export default function Sidebar({ isOpen: controlledOpen, onClose }: SidebarProps = {}) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { language, toggleLanguage, t } = useLanguage();
-  const [isOpen, setIsOpen] = useState(false);
-  const [storageUtil, setStorageUtil] = useState(76);
+  const { language, setLanguage, t } = useLanguage();
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const setIsOpen = (val: boolean) => {
+    if (controlledOpen !== undefined) {
+      if (!val && onClose) onClose();
+    } else {
+      setInternalOpen(val);
+    }
+  };
+  const [storageUtil, setStorageUtil] = useState<number | null>(null);
   const [pendingCount, setPendingCount] = useState<number>(0);
 
   useEffect(() => {
@@ -39,9 +52,11 @@ export default function Sidebar() {
       try {
         const statsRes = await api.get('/reports/dashboard');
         if (statsRes.data) {
-          if (statsRes.data.totalAssets > 0) {
+          if (typeof statsRes.data.totalAssets === 'number' && statsRes.data.totalAssets > 0) {
             const util = Math.round((statsRes.data.borrowedAssets / statsRes.data.totalAssets) * 100);
             setStorageUtil(util);
+          } else {
+            setStorageUtil(0);
           }
           if (typeof statsRes.data.pendingRequests === 'number') {
             setPendingCount(statsRes.data.pendingRequests);
@@ -130,18 +145,31 @@ export default function Sidebar() {
 
   const toggleSidebar = () => setIsOpen(!isOpen);
 
+  const utilStatus =
+    storageUtil === null
+      ? { label: language === 'th' ? 'กำลังโหลด...' : 'Loading...', color: 'text-slate-400' }
+      : storageUtil >= 85
+      ? { label: language === 'th' ? 'ใช้งานสูง' : 'High', color: 'text-rose-400' }
+      : storageUtil >= 50
+      ? { label: language === 'th' ? 'ใช้งานปานกลาง' : 'Active', color: 'text-amber-400' }
+      : storageUtil > 0
+      ? { label: language === 'th' ? 'ปกติ' : 'Normal', color: 'text-emerald-400' }
+      : { label: language === 'th' ? 'พร้อมใช้งาน' : 'Idle', color: 'text-slate-400' };
+
   return (
     <>
-      {/* Mobile Toggle Button */}
-      <div className="lg:hidden fixed top-3 left-4 z-50">
-        <button
-          onClick={toggleSidebar}
-          aria-label="Toggle navigation menu"
-          className="p-2.5 bg-[#0b0e14]/90 hover:bg-[#121622] text-white rounded-xl border border-slate-800 shadow-xl backdrop-blur-md cursor-pointer transition-all active:scale-95"
-        >
-          {isOpen ? <X size={20} className="text-sky-400" /> : <Menu size={20} />}
-        </button>
-      </div>
+      {/* Mobile Toggle Button (only shown when Sidebar is uncontrolled) */}
+      {controlledOpen === undefined && (
+        <div className="lg:hidden fixed top-3 left-4 z-50">
+          <button
+            onClick={toggleSidebar}
+            aria-label="Toggle navigation menu"
+            className="p-2.5 bg-[#0b0e14]/90 hover:bg-[#121622] text-white rounded-xl border border-slate-800 shadow-xl backdrop-blur-md cursor-pointer transition-all active:scale-95"
+          >
+            {isOpen ? <X size={20} className="text-sky-400" /> : <Menu size={20} />}
+          </button>
+        </div>
+      )}
 
       {/* Sidebar Container - Modern Glassmorphic Dark Aesthetic */}
       <aside
@@ -256,27 +284,33 @@ export default function Sidebar() {
           </nav>
         </div>
 
-        {/* Capacity / Storage Section */}
+        {/* Asset Utilization Section */}
         <div className="px-4 py-3.5 border-t border-slate-800/60 shrink-0 bg-[#080a0f]">
           <div className="bg-[#0d1017]/80 border border-slate-800/80 rounded-2xl p-3 shadow-inner hover:border-slate-700/60 transition-colors">
             <div className="flex justify-between items-center text-[10px] font-bold mb-2 uppercase tracking-wider select-none">
               <span className="text-slate-400 flex items-center gap-1.5">
                 <Activity size={12} className="text-sky-400" />
-                <span>{t('storageCapacity')}</span>
+                <span>{language === 'th' ? 'อัตราการใช้งาน' : 'Utilization'}</span>
               </span>
               <span className="px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 font-mono text-[10px] font-extrabold">
-                {storageUtil}%
+                {storageUtil === null ? '—' : `${storageUtil}%`}
               </span>
             </div>
             <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-800/80">
               <div
-                className="h-full bg-sky-500 rounded-full transition-all duration-700 shadow-[0_0_10px_rgba(99,102,241,0.6)]"
-                style={{ width: `${storageUtil}%` }}
+                className={`h-full rounded-full transition-all duration-700 ${
+                  (storageUtil ?? 0) >= 85
+                    ? 'bg-rose-500'
+                    : (storageUtil ?? 0) >= 50
+                    ? 'bg-amber-500'
+                    : 'bg-sky-500'
+                }`}
+                style={{ width: `${storageUtil ?? 0}%` }}
               />
             </div>
-            <p className="text-[9px] text-slate-500 mt-2 flex items-center justify-between font-mono">
-              <span>{language === 'th' ? 'อัตราการหมุนเวียนคลัง' : 'Asset turnover rate'}</span>
-              <span className="text-emerald-400 font-semibold">{language === 'th' ? 'สถานะปกติ' : 'Optimal'}</span>
+            <p className="text-[9px] text-slate-400 mt-2 flex items-center justify-between font-mono">
+              <span>{language === 'th' ? 'สัดส่วนกำลังถูกยืม' : 'Currently borrowed'}</span>
+              <span className={`${utilStatus.color} font-semibold`}>{utilStatus.label}</span>
             </p>
           </div>
         </div>
@@ -321,15 +355,32 @@ export default function Sidebar() {
               {theme === 'dark' ? <Sun size={15} className="text-amber-400" /> : <Moon size={15} />}
             </button>
 
-            {/* Language Toggle */}
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              className="flex-1 flex items-center justify-center p-2.5 text-slate-400 hover:text-sky-300 hover:bg-slate-800/80 rounded-xl text-[10px] font-extrabold transition-all cursor-pointer border border-slate-800 font-mono select-none active:scale-95"
-              title={language === 'th' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย'}
-            >
-              {language === 'th' ? 'EN' : 'TH'}
-            </button>
+            {/* Segmented Language Switcher */}
+            <div className="relative flex items-center p-0.5 bg-slate-950 border border-slate-800 rounded-xl w-[72px] shrink-0 select-none">
+              <div
+                className={`absolute top-0.5 bottom-0.5 w-[32px] bg-sky-500 rounded-lg transition-transform duration-200 ease-out ${
+                  language === 'th' ? 'translate-x-0.5' : 'translate-x-[34px]'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setLanguage('th')}
+                className={`relative z-10 w-1/2 py-1.5 text-center text-[10px] font-extrabold font-mono transition-colors cursor-pointer ${
+                  language === 'th' ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                TH
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`relative z-10 w-1/2 py-1.5 text-center text-[10px] font-extrabold font-mono transition-colors cursor-pointer ${
+                  language === 'en' ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                EN
+              </button>
+            </div>
 
             {/* Logout Button */}
             <button

@@ -83,7 +83,7 @@ export default function LandingPage() {
         </h1>
 
         {/* Sub-headline */}
-        <p className="text-slate-450 text-sm sm:text-base max-w-2xl font-medium leading-relaxed mb-8">
+        <p className="text-slate-400 text-sm sm:text-base max-w-2xl font-medium leading-relaxed mb-8">
           {t('landingDesc')}
         </p>
 
@@ -98,7 +98,7 @@ export default function LandingPage() {
           </Link>
           <a
             href="#manuals"
-            className="w-full sm:w-auto px-8 py-4 bg-slate-900/80 hover:bg-slate-850 text-slate-300 font-semibold rounded-full text-sm border border-slate-800 hover:border-slate-700 transition-all flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-8 py-4 bg-slate-900/80 hover:bg-slate-800 text-slate-300 font-semibold rounded-full text-sm border border-slate-800 hover:border-slate-700 transition-all flex items-center justify-center gap-2"
           >
             <BookOpen size={16} className="text-sky-400" />
             {t('landingSystemGuide')}
@@ -136,7 +136,7 @@ export default function LandingPage() {
               </p>
             </div>
             {/* Visual Design for Card 1 */}
-            <div className="relative w-full sm:w-48 h-36 bg-slate-950/60 rounded-2xl border border-slate-850 flex items-center justify-center shrink-0">
+            <div className="relative w-full sm:w-48 h-36 bg-slate-950/60 rounded-2xl border border-slate-800 flex items-center justify-center shrink-0">
               <div className="w-24 h-24 border-2 border-dashed border-sky-500/40 rounded-xl flex items-center justify-center">
                 <QrCode size={48} className="text-sky-500/60" />
               </div>
@@ -188,7 +188,7 @@ export default function LandingPage() {
               </p>
             </div>
             {/* Visual Design for Card 4 */}
-            <div className="w-full sm:w-48 bg-slate-950/60 rounded-2xl border border-slate-850 p-4 space-y-2 shrink-0">
+            <div className="w-full sm:w-48 bg-slate-950/60 rounded-2xl border border-slate-800 p-4 space-y-2 shrink-0">
               <div className="flex items-center justify-between text-[9px] text-slate-500">
                 <span>CHECKLIST</span>
                 <span className="text-indigo-400 font-bold">DAILY</span>
@@ -224,7 +224,7 @@ export default function LandingPage() {
               <h3 className="text-3xl font-bold text-white font-heading">
                 {t('landingOperationsManual')}
               </h3>
-              <p className="text-slate-450 text-sm mt-3 leading-relaxed">
+              <p className="text-slate-400 text-sm mt-3 leading-relaxed">
                 {t('landingManualDesc')}
               </p>
             </div>
@@ -234,7 +234,7 @@ export default function LandingPage() {
                 href="/manuals/user-guide.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between p-4 bg-slate-900/40 hover:bg-slate-900/80 border border-slate-850 hover:border-slate-800 rounded-2xl transition-all duration-300 group cursor-pointer"
+                className="flex items-center justify-between p-4 bg-slate-900/40 hover:bg-slate-900/80 border border-slate-800 hover:border-slate-800 rounded-2xl transition-all duration-300 group cursor-pointer"
               >
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 bg-sky-500/10 rounded-xl flex items-center justify-center text-sky-400 group-hover:bg-sky-500 group-hover:text-white transition-all duration-300">
@@ -254,7 +254,7 @@ export default function LandingPage() {
                 href="/manuals/admin-guide.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between p-4 bg-slate-900/40 hover:bg-slate-900/80 border border-slate-850 hover:border-slate-800 rounded-2xl transition-all duration-300 group cursor-pointer"
+                className="flex items-center justify-between p-4 bg-slate-900/40 hover:bg-slate-900/80 border border-slate-800 hover:border-slate-800 rounded-2xl transition-all duration-300 group cursor-pointer"
               >
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 bg-indigo-500/10 rounded-xl flex items-center justify-center text-indigo-400 group-hover:bg-indigo-500 group-hover:text-white transition-all duration-300">
@@ -279,20 +279,20 @@ export default function LandingPage() {
               <h3 className="text-3xl font-bold text-white font-heading">
                 {t('landingHelpdesk')}
               </h3>
-              <p className="text-slate-450 text-sm mt-3 leading-relaxed">
+              <p className="text-slate-400 text-sm mt-3 leading-relaxed">
                 {t('landingSupportDesc')}
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div className="p-6 bg-slate-900/30 border border-slate-850 rounded-2xl space-y-4">
+              <div className="p-6 bg-slate-900/30 border border-slate-800 rounded-2xl space-y-4">
                 <div className="flex items-center gap-2.5 text-sky-400">
                   <Sliders size={18} />
                   <h4 className="text-sm font-bold text-white">
                     {t('landingITAdmin')}
                   </h4>
                 </div>
-                <ul className="space-y-3 text-[11px] text-slate-450 font-medium">
+                <ul className="space-y-3 text-[11px] text-slate-400 font-medium">
                   <li className="flex items-center gap-2.5">
                     <Mail size={14} className="text-slate-600" />
                     <span>watchara.pho@tif.ac.th</span>
@@ -304,14 +304,14 @@ export default function LandingPage() {
                 </ul>
               </div>
 
-              <div className="p-6 bg-slate-900/30 border border-slate-850 rounded-2xl space-y-4">
+              <div className="p-6 bg-slate-900/30 border border-slate-800 rounded-2xl space-y-4">
                 <div className="flex items-center gap-2.5 text-indigo-400">
                   <Activity size={18} />
                   <h4 className="text-sm font-bold text-white">
                     {t('landingWarehouse')}
                   </h4>
                 </div>
-                <ul className="space-y-3 text-[11px] text-slate-450 font-medium">
+                <ul className="space-y-3 text-[11px] text-slate-400 font-medium">
                   <li className="flex items-center gap-2.5">
                     <Mail size={14} className="text-slate-600" />
                     <span>warehouse@tif.ac.th</span>
@@ -333,11 +333,11 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p>© 2026 Thai Inter Flying Co., Ltd. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            <Link href="/login" className="hover:text-slate-350 transition-colors">
+            <Link href="/login" className="hover:text-slate-300 transition-colors">
               {t('landingFooter')}
             </Link>
             <span>•</span>
-            <a href="https://thaiinterflying.com" target="_blank" rel="noopener noreferrer" className="hover:text-slate-350 transition-colors">
+            <a href="https://thaiinterflying.com" target="_blank" rel="noopener noreferrer" className="hover:text-slate-300 transition-colors">
               {t('landingCompanyWebsite')}
             </a>
           </div>

@@ -65,6 +65,7 @@ import { Skeleton, StatsCardSkeleton, ChartSkeleton } from '@/components/common/
 import PageTransition from '@/components/common/PageTransition';
 import AnimatedCounter from '@/components/common/AnimatedCounter';
 import { useToast } from '@/components/providers/ToastProvider';
+import { useDialog } from '@/components/providers/DialogProvider';
 import QRScannerModal from '@/components/common/QRScannerModal';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 
@@ -107,11 +108,13 @@ interface Asset {
   status: 'AVAILABLE' | 'BORROWED' | 'MAINTENANCE' | 'LOST' | 'RETIRED';
   imageUrl?: string;
   qrCode: string;
+  createdAt?: string;
 }
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const toast = useToast();
+  const dialog = useDialog();
   const router = useRouter();
   const { t, language } = useLanguage();
   
@@ -199,7 +202,11 @@ export default function DashboardPage() {
 
   // Approval queue handlers
   const handleApprove = async (id: string, requestNo: string) => {
-    if (!confirm(t('confirmApprove', { requestNo }))) return;
+    const confirmed = await dialog.confirm({
+      message: t('confirmApprove', { requestNo }),
+      variant: 'success',
+    });
+    if (!confirmed) return;
     
     setProcessingActionId(id);
     try {
@@ -220,7 +227,12 @@ export default function DashboardPage() {
   };
 
   const handleReject = async (id: string, requestNo: string) => {
-    const reason = prompt(t('promptRejectReason'));
+    const reason = await dialog.prompt({
+      title: language === 'th' ? 'ปฏิเสธคำขอยืม' : 'Reject Request',
+      message: t('promptRejectReason'),
+      variant: 'danger',
+      required: true,
+    });
     if (reason === null) return;
     if (!reason.trim()) {
       toast.warning(
@@ -248,7 +260,11 @@ export default function DashboardPage() {
   };
 
   const handleApproveReturn = async (id: string, requestNo: string) => {
-    if (!confirm(t('confirmApproveReturn', { requestNo }))) return;
+    const confirmed = await dialog.confirm({
+      message: t('confirmApproveReturn', { requestNo }),
+      variant: 'success',
+    });
+    if (!confirmed) return;
     
     setProcessingActionId(id);
     try {
@@ -315,10 +331,12 @@ export default function DashboardPage() {
       new Date(r.expectedReturnDate).toDateString() === today
     ).length;
 
-    const newAssets = assets.filter(a => {
-      const mockDays = a.qrCode ? parseInt(a.qrCode.slice(-4)) || 15 : 15;
-      return mockDays < 20;
-    }).length || 3;
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const newAssets = assets.filter((a) => {
+      if (!a.createdAt) return false;
+      const created = new Date(a.createdAt).getTime();
+      return !isNaN(created) && created >= thirtyDaysAgo;
+    }).length;
 
     return {
       borrowToday,
@@ -401,73 +419,63 @@ export default function DashboardPage() {
 
   interface MonthData {
     name: string;
-    index: number;
+    month: number;
+    year: number;
     count: number;
   }
 
-  // Recharts Trends computations
+  // Recharts Trends computations (real data only — no mock filler)
   const borrowTrendData = useMemo(() => {
     const monthsTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     const monthsEN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const months = language === 'th' ? monthsTH : monthsEN;
-    const currentMonth = new Date().getMonth();
+    const now = new Date();
     const last6Months: MonthData[] = [];
-    
+
     for (let i = 5; i >= 0; i--) {
-      const mIdx = (currentMonth - i + 12) % 12;
-      last6Months.push({ name: months[mIdx], index: mIdx, count: 0 });
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      last6Months.push({
+        name: months[d.getMonth()],
+        month: d.getMonth(),
+        year: d.getFullYear(),
+        count: 0,
+      });
     }
-    
-    allRequests.forEach(req => {
-      const reqMonth = new Date(req.createdAt).getMonth();
-      const match = last6Months.find(m => m.index === reqMonth);
+
+    allRequests.forEach((req) => {
+      const reqDate = new Date(req.createdAt);
+      const match = last6Months.find(
+        (m) => m.month === reqDate.getMonth() && m.year === reqDate.getFullYear()
+      );
       if (match) {
         match.count++;
       }
     });
-    
-    last6Months.forEach((item, idx) => {
-      if (item.count === 0) {
-        item.count = [3, 7, 5, 8, 6, 9][idx];
-      }
-    });
-    
+
     return last6Months;
   }, [allRequests, language]);
 
   const departmentUsageData = useMemo(() => {
     const counts: Record<string, number> = {};
-    allRequests.forEach(req => {
+    allRequests.forEach((req) => {
       if (req.status === 'BORROWED' || req.status === 'OVERDUE') {
         const dept = req.borrower.department || t('deptOthers');
         counts[dept] = (counts[dept] || 0) + 1;
       }
     });
-    if (Object.keys(counts).length === 0 || Object.values(counts).every(c => c === 0)) {
-      return [
-        { name: 'IT Support', value: 8 },
-        { name: 'Flight Ops', value: 6 },
-        { name: 'Maintenance', value: 4 },
-        { name: 'Sales & Mktg', value: 3 },
-      ];
-    }
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
-  }, [allRequests, language]);
+    return Object.entries(counts)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+  }, [allRequests, t]);
 
   const categoryChartData = useMemo(() => {
     const counts: Record<string, number> = {};
-    assets.forEach(a => {
+    assets.forEach((a) => {
       counts[a.category] = (counts[a.category] || 0) + 1;
     });
-    if (Object.keys(counts).length === 0) {
-      return [
-        { name: 'Electronic', value: 12 },
-        { name: 'Aviation Gear', value: 8 },
-        { name: 'Maintenance', value: 5 },
-        { name: 'Manuals', value: 3 }
-      ];
-    }
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+    return Object.entries(counts)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
   }, [assets]);
 
   // Activity timeline mapper
@@ -898,22 +906,28 @@ export default function DashboardPage() {
             </div>
 
             <div className="space-y-3.5">
-              {departmentUsageData.map((item, idx) => {
-                const total = departmentUsageData.reduce((acc, curr) => acc + curr.value, 0);
-                const pct = total ? Math.round((item.value / total) * 100) : 25;
-                const colors = ['bg-sky-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-amber-500'];
-                return (
-                  <div key={idx} className="space-y-1.5">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-slate-700 dark:text-slate-300 font-semibold truncate max-w-[140px]">{item.name}</span>
-                      <span className="font-mono text-slate-500 dark:text-slate-400 text-[11px] font-bold">{item.value} ({pct}%)</span>
+              {departmentUsageData.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400">
+                  {language === 'th' ? 'ยังไม่มีรายการยืมที่กำลังใช้งานอยู่' : 'No active borrowed items by department'}
+                </div>
+              ) : (
+                departmentUsageData.map((item, idx) => {
+                  const total = departmentUsageData.reduce((acc, curr) => acc + curr.value, 0);
+                  const pct = total ? Math.round((item.value / total) * 100) : 0;
+                  const colors = ['bg-sky-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-amber-500'];
+                  return (
+                    <div key={idx} className="space-y-1.5">
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="text-slate-700 dark:text-slate-300 font-semibold truncate max-w-[140px]">{item.name}</span>
+                        <span className="font-mono text-slate-500 dark:text-slate-400 text-[11px] font-bold">{item.value} ({pct}%)</span>
+                      </div>
+                      <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div className={`h-full ${colors[idx % colors.length]} rounded-full transition-all duration-500`} style={{ width: `${pct}%` }}></div>
+                      </div>
                     </div>
-                    <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div className={`h-full ${colors[idx % colors.length]} rounded-full transition-all duration-500`} style={{ width: `${pct}%` }}></div>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
 
@@ -923,19 +937,25 @@ export default function DashboardPage() {
               {t('chartAssetCat')}
             </h3>
             <div className="space-y-3">
-              {categoryChartData.map((item, idx) => {
-                const maxVal = Math.max(...categoryChartData.map(c => c.value));
-                const pct = maxVal ? Math.round((item.value / maxVal) * 100) : 50;
-                return (
-                  <div key={idx} className="flex items-center gap-3">
-                    <span className="text-xs text-slate-700 dark:text-slate-300 font-medium w-28 truncate shrink-0">{item.name}</span>
-                    <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-indigo-500 rounded-full transition-all duration-500" style={{ width: `${pct}%` }}></div>
+              {categoryChartData.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400">
+                  {language === 'th' ? 'ยังไม่มีข้อมูลหมวดหมู่สินทรัพย์' : 'No asset categories recorded yet'}
+                </div>
+              ) : (
+                categoryChartData.map((item, idx) => {
+                  const maxVal = Math.max(...categoryChartData.map(c => c.value));
+                  const pct = maxVal ? Math.round((item.value / maxVal) * 100) : 0;
+                  return (
+                    <div key={idx} className="flex items-center gap-3">
+                      <span className="text-xs text-slate-700 dark:text-slate-300 font-medium w-28 truncate shrink-0">{item.name}</span>
+                      <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div className="h-full bg-indigo-500 rounded-full transition-all duration-500" style={{ width: `${pct}%` }}></div>
+                      </div>
+                      <span className="text-xs font-mono font-bold text-slate-500 w-8 text-right shrink-0">{item.value}</span>
                     </div>
-                    <span className="text-xs font-mono font-bold text-slate-500 w-8 text-right shrink-0">{item.value}</span>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
 

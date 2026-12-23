@@ -6,8 +6,10 @@ import api from '@/lib/api';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { useToast } from '@/components/providers/ToastProvider';
+import { useDialog } from '@/components/providers/DialogProvider';
 import PageTransition from '@/components/common/PageTransition';
 import { Skeleton } from '@/components/common/Skeleton';
+import Pagination from '@/components/common/Pagination';
 import {
   Edit2,
   Phone,
@@ -47,6 +49,7 @@ export default function EmployeesPage() {
   const { user: currentUser } = useAuth();
   const { language } = useLanguage();
   const toast = useToast();
+  const dialog = useDialog();
   const isAdmin = currentUser?.role === 'ADMIN';
 
   const [employees, setEmployees] = useState<EmployeeData[]>([]);
@@ -57,6 +60,8 @@ export default function EmployeesPage() {
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
   const [mounted, setMounted] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
   // Deactivated staff are hidden by default; their borrowing history is
   // unaffected either way, it does not read this list.
   const [showInactive, setShowInactive] = useState(false);
@@ -115,16 +120,7 @@ export default function EmployeesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showInactive]);
 
-  // Keyboard escape handler for closing modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isModalOpen) {
-        setIsModalOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isModalOpen]);
+  // Intentionally do not close on Escape key so users never lose typed form data accidentally.
 
   const copyText = (text: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -175,6 +171,15 @@ export default function EmployeesPage() {
       );
     });
   }, [employees, searchQuery, selectedDeptFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedDeptFilter, showInactive, pageSize]);
+
+  const paginatedEmployees = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredEmployees.slice(start, start + pageSize);
+  }, [filteredEmployees, currentPage, pageSize]);
 
   const hasActiveFilters = searchQuery !== '' || selectedDeptFilter !== 'ALL';
 
@@ -289,14 +294,15 @@ export default function EmployeesPage() {
 
   // Deactivate. The employee record and their borrowing history are kept.
   const handleDeactivate = async (id: string, name: string) => {
-    if (
-      !confirm(
+    const confirmed = await dialog.confirm({
+      title: language === 'th' ? 'ยืนยันปิดการใช้งานพนักงาน' : 'Deactivate Employee',
+      message:
         language === 'th'
           ? `ยืนยันปิดการใช้งานพนักงาน: ${name}? ข้อมูลพนักงานและประวัติการยืม-คืนจะยังคงอยู่ในระบบ`
-          : `Deactivate employee ${name}? Their record and borrowing history stay in the system.`
-      )
-    )
-      return;
+          : `Deactivate employee ${name}? Their record and borrowing history stay in the system.`,
+      variant: 'warning',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await api.delete(`/employees/${id}`);
@@ -322,18 +328,16 @@ export default function EmployeesPage() {
   // in by mistake can go without punching a hole in the audit trail. Everyone
   // else is refused with a message pointing back at deactivation.
   const handleDelete = async (id: string, name: string) => {
-    if (
-      !confirm(
+    const confirmed = await dialog.confirm({
+      title: language === 'th' ? 'ยืนยันลบข้อมูลพนักงานถาวร' : 'Permanently Delete Employee',
+      message:
         language === 'th'
-          ? `ยืนยันลบข้อมูลพนักงาน: ${name} ออกจากระบบอย่างถาวร?
-
-การลบนี้ย้อนกลับไม่ได้ และทำได้เฉพาะพนักงานที่ยังไม่มีประวัติการยืม-คืน ไม่ได้ถือครองสินทรัพย์ และไม่มีบัญชีผู้ใช้งานผูกอยู่`
-          : `Permanently delete employee ${name}?
-
-This cannot be undone, and is only allowed for an employee with no borrowing history, no asset in hand and no linked user account.`
-      )
-    )
-      return;
+          ? `ยืนยันลบข้อมูลพนักงาน: ${name} ออกจากระบบอย่างถาวร?\n\nการลบนี้ย้อนกลับไม่ได้ และทำได้เฉพาะพนักงานที่ยังไม่มีประวัติการยืม-คืน ไม่ได้ถือครองสินทรัพย์ และไม่มีบัญชีผู้ใช้งานผูกอยู่`
+          : `Permanently delete employee ${name}?\n\nThis cannot be undone, and is only allowed for an employee with no borrowing history, no asset in hand and no linked user account.`,
+      variant: 'danger',
+      confirmText: language === 'th' ? 'ลบถาวร' : 'Delete Permanently',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await api.delete(`/employees/${id}?permanent=true`);
@@ -619,7 +623,7 @@ This cannot be undone, and is only allowed for an employee with no borrowing his
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                {filteredEmployees.map((emp) => {
+                {paginatedEmployees.map((emp) => {
                   const initials = `${emp.firstName.charAt(0)}${emp.lastName.charAt(0)}`.toUpperCase();
                   return (
                     <tr key={emp.id} className="table-row-hover transition-colors">
@@ -726,11 +730,20 @@ This cannot be undone, and is only allowed for an employee with no borrowing his
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredEmployees.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[12, 24, 48]}
+          />
         </div>
       ) : (
         /* GRID CARDS VIEW */
+        <>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredEmployees.map((emp, idx) => {
+          {paginatedEmployees.map((emp, idx) => {
             const initials = `${emp.firstName.charAt(0)}${emp.lastName.charAt(0)}`.toUpperCase();
             return (
               <div
@@ -820,6 +833,17 @@ This cannot be undone, and is only allowed for an employee with no borrowing his
             );
           })}
         </div>
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredEmployees.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[12, 24, 48]}
+          />
+        </div>
+        </>
       )}
 
       {/* REACT PORTAL MODAL DIALOG */}
@@ -828,7 +852,6 @@ This cannot be undone, and is only allowed for an employee with no borrowing his
         createPortal(
           <div
             className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 text-left animate-fade-in"
-            onClick={() => setIsModalOpen(false)}
           >
             <div
               className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col text-slate-800 dark:text-slate-100 animate-scale-in"

@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getAuthUser, unauthorized } from '@/lib/auth';
 import { requireRoles } from '@/lib/roles';
 import { createAuditLog } from '@/lib/audit-log';
-import { uploadImage } from '@/lib/cloudinary';
+import { cleanupAssetImage, uploadImage } from '@/lib/cloudinary';
 import { Role } from '@prisma/client';
 
 type Params = { params: Promise<{ id: string }> };
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-    const result = await uploadImage(buffer, 'assets');
+    const result = await uploadImage(buffer);
 
     const updated = await prisma.asset.update({
       where: { id },
@@ -40,6 +40,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     });
 
     await createAuditLog(user.sub, 'UPLOAD_ASSET_IMAGE', 'Asset', id, asset, updated);
+    await cleanupAssetImage(asset, updated);
     return NextResponse.json(updated);
   } catch (error: any) {
     console.error('Upload asset image error:', error);

@@ -179,7 +179,7 @@ export default function AssetDetailPage({ params }: { params: Promise<{ id: stri
           {asset.status === 'AVAILABLE' && (user?.role === 'STAFF' || user?.role === 'ADMIN' || user?.role === 'APPROVER') && (
             <Link
               href={`/borrow/new?assetId=${asset.id}`}
-              className="flex items-center gap-2 bg-gradient-to-r from-sky-400 via-sky-500 to-indigo-500 hover:from-sky-500 hover:to-indigo-650 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md shadow-sky-500/10 cursor-pointer transition-all hover:scale-[1.02] active:scale-95 duration-200"
+              className="flex items-center gap-2 bg-gradient-to-r from-sky-400 via-sky-500 to-indigo-500 hover:from-sky-500 hover:to-indigo-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md shadow-sky-500/10 cursor-pointer transition-all hover:scale-[1.02] active:scale-95 duration-200"
             >
               <PlusCircle size={14} />
               <span>{language === 'th' ? 'ยื่นขอยืมสินทรัพย์นี้' : 'Request to Borrow'}</span>

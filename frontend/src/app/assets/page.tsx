@@ -28,7 +28,9 @@ import {
 import Link from 'next/link';
 import PageTransition from '@/components/common/PageTransition';
 import { useToast } from '@/components/providers/ToastProvider';
+import { useDialog } from '@/components/providers/DialogProvider';
 import { Skeleton } from '@/components/common/Skeleton';
+import Pagination from '@/components/common/Pagination';
 
 interface Asset {
   id: string;
@@ -72,6 +74,7 @@ function AssetsContent() {
   const { t } = useLanguage();
   const searchParams = useSearchParams();
   const toast = useToast();
+  const dialog = useDialog();
 
   const [assets, setAssets] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,6 +83,8 @@ function AssetsContent() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
 
   useEffect(() => {
     const statusParam = searchParams.get('status');
@@ -105,7 +110,11 @@ function AssetsContent() {
   }, []);
 
   const retireAsset = async (id: string, name: string) => {
-    if (!confirm(t('confirmDeleteAsset', { name }) || `Are you sure you want to delete ${name}?`)) return;
+    const confirmed = await dialog.confirm({
+      message: t('confirmDeleteAsset', { name }) || `Are you sure you want to delete ${name}?`,
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       const res = await api.delete(`/assets/${id}`);
       toast.success(
@@ -194,6 +203,15 @@ function AssetsContent() {
       return matchesSearch && matchesCategory && matchesStatus;
     });
   }, [assets, search, categoryFilter, statusFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, categoryFilter, statusFilter, pageSize]);
+
+  const paginatedAssets = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredAssets.slice(start, start + pageSize);
+  }, [filteredAssets, currentPage, pageSize]);
 
   const hasActiveFilters = search !== '' || categoryFilter !== 'ALL' || statusFilter !== 'ALL';
 
@@ -463,8 +481,9 @@ function AssetsContent() {
         </div>
       ) : viewMode === 'grid' ? (
         /* GRID VIEW */
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {filteredAssets.map((asset, index) => (
+          {paginatedAssets.map((asset, index) => (
             <div
               key={asset.id}
               className={`bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xs flex flex-col justify-between overflow-hidden hover-lift transition-all animate-fade-in-up stagger-${Math.min(index + 1, 12)} group`}
@@ -576,6 +595,17 @@ function AssetsContent() {
             </div>
           ))}
         </div>
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredAssets.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[12, 24, 48]}
+          />
+        </div>
+        </>
       ) : (
         /* TABLE / LIST VIEW */
         <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
@@ -592,7 +622,7 @@ function AssetsContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                {filteredAssets.map((asset) => (
+                {paginatedAssets.map((asset) => (
                   <tr key={asset.id} className="table-row-hover transition-colors">
                     {/* Code */}
                     <td className="py-3.5 px-4 font-mono font-bold text-sky-600 dark:text-sky-400">
@@ -683,6 +713,14 @@ function AssetsContent() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredAssets.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[12, 24, 48]}
+          />
         </div>
       )}
     </PageTransition>

@@ -264,7 +264,7 @@ export default function Header() {
           </Link>
 
           {/* Center Navigation */}
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-350">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
             {navItems.map((item) => {
               const isActive = activeSection === item.href;
               return (
@@ -290,7 +290,7 @@ export default function Header() {
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
-              className="hidden lg:flex items-center justify-between gap-3 px-3 py-1.5 text-xs text-slate-450 bg-slate-900/60 hover:bg-slate-800/80 border border-white/5 hover:border-white/10 rounded-2xl cursor-pointer w-48 text-left transition-all duration-150 shadow-inner shadow-black/20 hover:text-slate-200"
+              className="hidden lg:flex items-center justify-between gap-3 px-3 py-1.5 text-xs text-slate-400 bg-slate-900/60 hover:bg-slate-800/80 border border-white/5 hover:border-white/10 rounded-2xl cursor-pointer w-48 text-left transition-all duration-150 shadow-inner shadow-black/20 hover:text-slate-200"
             >
               <div className="flex items-center gap-2">
                 <Search size={13} className="text-slate-500" />
@@ -341,7 +341,7 @@ export default function Header() {
               <button
                 type="button"
                 onClick={() => setLanguage('th')}
-                className={`relative z-10 w-1/2 text-center text-[10px] font-extrabold transition-colors duration-200 cursor-pointer ${language === 'th' ? 'text-white' : 'text-slate-400 hover:text-slate-205'
+                className={`relative z-10 w-1/2 text-center text-[10px] font-extrabold transition-colors duration-200 cursor-pointer ${language === 'th' ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                   }`}
               >
                 TH
@@ -349,7 +349,7 @@ export default function Header() {
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
-                className={`relative z-10 w-1/2 text-center text-[10px] font-extrabold transition-colors duration-200 cursor-pointer ${language === 'en' ? 'text-white' : 'text-slate-400 hover:text-slate-205'
+                className={`relative z-10 w-1/2 text-center text-[10px] font-extrabold transition-colors duration-200 cursor-pointer ${language === 'en' ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                   }`}
               >
                 EN
@@ -438,7 +438,7 @@ export default function Header() {
           <X size={18} />
         </button>
 
-        <nav className="flex flex-col gap-5 text-sm font-semibold text-slate-350">
+        <nav className="flex flex-col gap-5 text-sm font-semibold text-slate-300">
           {navItems.map((item) => (
             <a
               key={item.href}
@@ -457,7 +457,7 @@ export default function Header() {
               setIsMenuOpen(false);
               setIsSearchOpen(true);
             }}
-            className="flex items-center justify-between w-full px-4 py-3 bg-slate-905 border border-white/5 rounded-2xl text-xs text-slate-400 hover:text-slate-205 hover:bg-slate-800 transition-all text-left"
+            className="flex items-center justify-between w-full px-4 py-3 bg-slate-900 border border-white/5 rounded-2xl text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-all text-left"
           >
             <div className="flex items-center gap-2.5">
               <Search size={14} className="text-slate-400" />
@@ -475,7 +475,7 @@ export default function Header() {
               setIsMenuOpen(false);
               setIsQRScannerOpen(true);
             }}
-            className="flex items-center justify-between w-full px-4 py-3 bg-sky-950/20 border border-sky-500/20 rounded-2xl text-xs text-sky-450 hover:text-sky-350 hover:bg-sky-950/30 transition-all text-left"
+            className="flex items-center justify-between w-full px-4 py-3 bg-sky-950/20 border border-sky-500/20 rounded-2xl text-xs text-sky-400 hover:text-sky-300 hover:bg-sky-950/30 transition-all text-left"
           >
             <div className="flex items-center gap-2.5">
               <QrCode size={14} className="text-sky-400" />
@@ -511,7 +511,7 @@ export default function Header() {
               <Link
                 href="/dashboard"
                 onClick={() => setIsMenuOpen(false)}
-                className="flex items-center gap-2.5 w-full py-2.5 text-xs font-medium text-slate-350 hover:text-white transition-all cursor-pointer"
+                className="flex items-center gap-2.5 w-full py-2.5 text-xs font-medium text-slate-300 hover:text-white transition-all cursor-pointer"
               >
                 <LayoutDashboard size={14} />
                 <span>{language === 'th' ? 'ไปที่แดชบอร์ด' : 'Go to Dashboard'}</span>
@@ -523,7 +523,7 @@ export default function Header() {
                   setIsMenuOpen(false);
                   logout();
                 }}
-                className="flex items-center gap-2.5 w-full py-2.5 text-xs font-medium text-red-400 hover:text-red-350 transition-all cursor-pointer text-left mt-2"
+                className="flex items-center gap-2.5 w-full py-2.5 text-xs font-medium text-red-400 hover:text-red-300 transition-all cursor-pointer text-left mt-2"
               >
                 <LogOut size={14} />
                 <span>{language === 'th' ? 'ออกจากระบบ' : 'Logout'}</span>
@@ -617,16 +617,23 @@ export default function Header() {
                   </div>
                   <div className="space-y-1">
                     {searchResults.map((asset) => (
-                      <div
+                      <Link
                         key={asset.id}
-                        className="flex items-center justify-between w-full p-2.5 bg-slate-900/30 border border-white/5 rounded-xl"
+                        href={`/assets/${asset.id}`}
+                        onClick={() => setIsSearchOpen(false)}
+                        className="flex items-center justify-between w-full p-2.5 bg-slate-900/30 hover:bg-slate-800/70 border border-white/5 hover:border-sky-500/30 rounded-xl transition-colors group"
                       >
-                        <div className="flex flex-col min-w-0">
-                          <span className="text-xs font-bold text-slate-200 truncate">{asset.name}</span>
-                          <span className="text-[10px] text-slate-500 font-mono mt-0.5">{asset.assetCode}</span>
+                        <div className="flex flex-col min-w-0 pr-3">
+                          <span className="text-xs font-bold text-slate-200 group-hover:text-sky-300 transition-colors truncate">
+                            {asset.name}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-mono mt-0.5">{asset.assetCode}</span>
                         </div>
-                        {getStatusBadge(asset.status)}
-                      </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {getStatusBadge(asset.status)}
+                          <ChevronRight size={14} className="text-slate-500 group-hover:text-sky-400 transition-colors" />
+                        </div>
+                      </Link>
                     ))}
                   </div>
                 </>
@@ -640,20 +647,39 @@ export default function Header() {
               )}
             </div>
 
-            {/* Footer Ban / Banner */}
+            {/* Footer Banner */}
             <div className="px-4 py-3 bg-slate-950 border-t border-white/5 flex flex-col xs:flex-row items-center justify-between gap-2.5">
-              <span className="text-[10px] font-medium text-slate-400 text-center xs:text-left leading-relaxed">
-                {language === 'th'
-                  ? '🔒 เข้าสู่ระบบสมาชิกเพื่อทำการเบิกยืม หรือตรวจสอบข้อมูลแบบเรียลไทม์'
-                  : '🔒 Sign in to access the live registry & submit borrow requests.'}
-              </span>
-              <Link
-                href="/login"
-                onClick={() => setIsSearchOpen(false)}
-                className="px-3 py-1 text-[10px] font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-md transition-all shrink-0 shadow-md shadow-blue-500/10 cursor-pointer"
-              >
-                {language === 'th' ? 'เข้าสู่ระบบ' : 'Sign In'}
-              </Link>
+              {user ? (
+                <>
+                  <span className="text-[10px] font-medium text-slate-400 text-center xs:text-left leading-relaxed">
+                    {language === 'th'
+                      ? 'คลิกรายการเพื่อเปิดดูรายละเอียดสินทรัพย์ หรือกด ESC เพื่อปิด'
+                      : 'Click any item to view details, or press ESC to close.'}
+                  </span>
+                  <Link
+                    href="/assets"
+                    onClick={() => setIsSearchOpen(false)}
+                    className="px-3 py-1 text-[10px] font-bold text-sky-300 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 rounded-md transition-all shrink-0 cursor-pointer"
+                  >
+                    {language === 'th' ? 'ดูทั้งหมด' : 'View All'}
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <span className="text-[10px] font-medium text-slate-400 text-center xs:text-left leading-relaxed">
+                    {language === 'th'
+                      ? 'เข้าสู่ระบบสมาชิกเพื่อทำการเบิกยืม หรือตรวจสอบข้อมูลแบบเรียลไทม์'
+                      : 'Sign in to access the live registry & submit borrow requests.'}
+                  </span>
+                  <Link
+                    href="/login"
+                    onClick={() => setIsSearchOpen(false)}
+                    className="px-3 py-1 text-[10px] font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-md transition-all shrink-0 shadow-md shadow-blue-500/10 cursor-pointer"
+                  >
+                    {language === 'th' ? 'เข้าสู่ระบบ' : 'Sign In'}
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -787,7 +813,7 @@ export default function Header() {
                         <div className="grid grid-cols-1 gap-4 pt-1">
                           <div className="space-y-1">
                             <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider block">Department</span>
-                            <span className="text-xs font-bold text-slate-350 block truncate" title={scannedAsset.currentHolder.department}>
+                            <span className="text-xs font-bold text-slate-300 block truncate" title={scannedAsset.currentHolder.department}>
                               {scannedAsset.currentHolder.department}
                             </span>
                           </div>

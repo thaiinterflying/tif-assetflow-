@@ -10,6 +10,7 @@ import { ArrowLeft, History, FileText, Upload, CheckCircle, QrCode } from 'lucid
 import Link from 'next/link';
 import QRScannerModal from '@/components/common/QRScannerModal';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useToast } from '@/components/providers/ToastProvider';
 
 const returnSchemaStatic = z.object({
   borrowRequestId: z.string(),
@@ -35,6 +36,7 @@ interface BorrowedItem {
 export default function RecordReturnPage() {
   const router = useRouter();
   const { t, language } = useLanguage();
+  const toast = useToast();
   const [borrowedItems, setBorrowedItems] = useState<BorrowedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -63,13 +65,15 @@ export default function RecordReturnPage() {
     const matched = borrowedItems.find((item) => item.asset.assetCode === scannedText);
     if (matched) {
       setValue('borrowRequestId', matched.id);
-      alert(
+      toast.success(
+        language === 'th' ? 'เลือกรายการยืมแล้ว' : 'Borrow Request Selected',
         language === 'th'
           ? `ค้นพบรายการยืม: ${matched.borrower.firstName} - ยืม ${matched.asset.name}`
           : `Borrow request found: ${matched.borrower.firstName} - borrowed ${matched.asset.name}`
       );
     } else {
-      alert(
+      toast.warning(
+        language === 'th' ? 'ไม่พบรายการยืม' : 'Record Not Found',
         language === 'th'
           ? `ไม่พบรายการยืมสำหรับสินทรัพย์รหัส QR: "${scannedText}" ที่กำลังค้างยืมในระบบขณะนี้`
           : `No outstanding borrowed asset with QR code: "${scannedText}" found in the system`
@@ -210,7 +214,7 @@ export default function RecordReturnPage() {
                 <button
                   type="button"
                   onClick={() => setIsScannerOpen(true)}
-                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 hover:border-slate-350 text-slate-700 rounded-xl flex items-center gap-1.5 transition-all duration-200 cursor-pointer text-xs font-bold font-sans"
+                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl flex items-center gap-1.5 transition-all duration-200 cursor-pointer text-xs font-bold font-sans"
                 >
                   <QrCode size={14} className="text-sky-500" />
                   <span>{language === 'th' ? 'สแกน QR' : 'Scan QR'}</span>

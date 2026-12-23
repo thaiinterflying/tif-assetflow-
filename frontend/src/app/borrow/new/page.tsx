@@ -8,6 +8,7 @@ import * as z from 'zod';
 import api from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useToast } from '@/components/providers/ToastProvider';
 import { 
   ArrowLeft, 
   Box, 
@@ -66,6 +67,7 @@ export default function NewBorrowPage() {
   const router = useRouter();
   const { user } = useAuth();
   const { t, language } = useLanguage();
+  const toast = useToast();
   const [assets, setAssets] = useState<AvailableAsset[]>([]);
   const [employees, setEmployees] = useState<EmployeeItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -173,9 +175,17 @@ export default function NewBorrowPage() {
     const matched = assets.find((a) => a.assetCode === scannedText || a.id === scannedText);
     if (matched) {
       setValue('assetId', matched.id);
-      alert(language === 'th' ? `ค้นพบและเลือกสินทรัพย์: ${matched.name}` : `Asset found and selected: ${matched.name}`);
+      toast.success(
+        language === 'th' ? 'เลือกสินทรัพย์จาก QR แล้ว' : 'Asset Selected',
+        language === 'th' ? `ค้นพบและเลือกสินทรัพย์: ${matched.name}` : `Asset found and selected: ${matched.name}`
+      );
     } else {
-      alert(language === 'th' ? `ไม่พบสินทรัพย์ที่มีรหัส QR: "${scannedText}" ในระบบ หรือสินทรัพย์นี้ไม่พร้อมใช้งาน` : `No available asset with QR code: "${scannedText}" found in the system`);
+      toast.warning(
+        language === 'th' ? 'ไม่พบสินทรัพย์' : 'Asset Not Found',
+        language === 'th'
+          ? `ไม่พบสินทรัพย์ที่มีรหัส QR: "${scannedText}" ในระบบ หรือสินทรัพย์นี้ไม่พร้อมใช้งาน`
+          : `No available asset with QR code: "${scannedText}" found in the system`
+      );
     }
   };
 
@@ -279,7 +289,7 @@ export default function NewBorrowPage() {
           <ArrowLeft size={14} />
           {language === 'th' ? 'กลับสู่รายการขอยืม' : 'Back to Borrow List'}
         </Link>
-        <h1 className="text-2xl font-bold text-slate-850 dark:text-white">
+        <h1 className="text-2xl font-bold text-slate-800 dark:text-white">
           {language === 'th' ? 'ขอยืมครุภัณฑ์ใหม่' : 'New Borrow Request'}
         </h1>
         <p className="text-slate-500 text-xs mt-1">
@@ -287,14 +297,14 @@ export default function NewBorrowPage() {
         </p>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 rounded-3xl p-6 shadow-sm">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           
           {/* STEP 1: SELECT ASSET */}
           {step === 1 && (
             <div className="space-y-5">
               <div className="space-y-1">
-                <h2 className="text-base font-bold text-slate-850 dark:text-white flex items-center gap-2">
+                <h2 className="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
                   <Box className="text-sky-500" size={18} />
                   <span>{language === 'th' ? 'ขั้นตอนที่ 1: เลือกสินทรัพย์' : 'Step 1: Select Asset'}</span>
                 </h2>
@@ -305,7 +315,7 @@ export default function NewBorrowPage() {
 
               {/* ADMIN ON-BEHALF BORROWER SELECTOR (STRICTLY ADMIN ONLY) */}
               {isAdminOnly && (
-                <div className="p-4 bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
+                <div className="p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                       <User size={16} className="text-sky-500" />
@@ -328,7 +338,7 @@ export default function NewBorrowPage() {
                   </select>
 
                   {selectedBorrower && (
-                    <div className="p-2.5 bg-sky-50/60 dark:bg-sky-955/40 border border-sky-200 dark:border-sky-900/60 rounded-xl text-xs flex items-center justify-between">
+                    <div className="p-2.5 bg-sky-50/60 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-900/60 rounded-xl text-xs flex items-center justify-between">
                       <div>
                         <span className="font-bold text-sky-800 dark:text-sky-300">
                           {selectedBorrower.firstName} {selectedBorrower.lastName}
@@ -349,7 +359,7 @@ export default function NewBorrowPage() {
                 <div className="flex gap-2">
                   <select
                     {...register('assetId')}
-                    className="flex-1 bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 text-xs text-slate-700 dark:text-slate-355 focus:outline-none focus:border-sky-500"
+                    className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-sky-500"
                   >
                     <option value="">{language === 'th' ? '-- เลือกรหัสสินทรัพย์ --' : '-- Select Asset --'}</option>
                     {assets.map((asset) => (
@@ -374,7 +384,7 @@ export default function NewBorrowPage() {
               </div>
 
               {selectedAsset && (
-                <div className="p-4 bg-sky-50 dark:bg-sky-955/30 rounded-2xl border border-sky-100 dark:border-sky-900/50 flex gap-3">
+                <div className="p-4 bg-sky-50 dark:bg-sky-950/30 rounded-2xl border border-sky-100 dark:border-sky-900/50 flex gap-3">
                   <Info className="text-sky-500 shrink-0 mt-0.5" size={16} />
                   <div>
                     <h4 className="text-[11px] font-bold text-sky-800 dark:text-sky-300">{language === 'th' ? 'สินทรัพย์ที่เลือก' : 'Selected Asset'}</h4>
@@ -404,7 +414,7 @@ export default function NewBorrowPage() {
           {step === 2 && (
             <div className="space-y-5">
               <div className="space-y-1">
-                <h2 className="text-base font-bold text-slate-850 dark:text-white flex items-center gap-2">
+                <h2 className="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
                   <Calendar className="text-sky-500" size={18} />
                   <span>{language === 'th' ? 'ขั้นตอนที่ 2: ระบุระยะเวลาและวัตถุประสงค์' : 'Step 2: Duration & Purpose'}</span>
                 </h2>
@@ -424,7 +434,7 @@ export default function NewBorrowPage() {
                       type="date"
                       min={today}
                       {...register('borrowDate')}
-                      className="w-full bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-2xl pl-11 pr-4 py-3 text-xs text-slate-700 dark:text-slate-350 focus:outline-none focus:border-sky-500"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl pl-11 pr-4 py-3 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-sky-500"
                     />
                   </div>
                   {errors.borrowDate && (
@@ -452,7 +462,7 @@ export default function NewBorrowPage() {
                       min={borrowDateVal || today}
                       max={addDays(borrowDateVal || today, maxBorrowDays)}
                       {...register('expectedReturnDate')}
-                      className="w-full bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-2xl pl-11 pr-4 py-3 text-xs text-slate-700 dark:text-slate-350 focus:outline-none focus:border-sky-500"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl pl-11 pr-4 py-3 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-sky-500"
                     />
                   </div>
                   {errors.expectedReturnDate && (
@@ -477,7 +487,7 @@ export default function NewBorrowPage() {
                     {...register('purpose')}
                     rows={4}
                     placeholder={language === 'th' ? 'อธิบายวัตถุประสงค์และแผนการใช้งานอุปกรณ์นี้...' : 'Explain the purpose and plan for using this device...'}
-                    className="w-full bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-2xl pl-11 pr-4 py-3 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-sky-500 placeholder-slate-400"
+                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl pl-11 pr-4 py-3 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-sky-500 placeholder-slate-400"
                   />
                 </div>
                 {errors.purpose && (
@@ -491,7 +501,7 @@ export default function NewBorrowPage() {
                 <button
                   type="button"
                   onClick={prevStep}
-                  className="px-5 py-3 bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-650 dark:text-slate-300 rounded-2xl font-bold text-xs transition-colors cursor-pointer"
+                  className="px-5 py-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl font-bold text-xs transition-colors cursor-pointer"
                 >
                   {language === 'th' ? 'ย้อนกลับ' : 'Back'}
                 </button>
@@ -511,7 +521,7 @@ export default function NewBorrowPage() {
           {step === 3 && (
             <div className="space-y-5 animate-fade-in">
               <div className="space-y-1">
-                <h2 className="text-base font-bold text-slate-850 dark:text-white flex items-center gap-2">
+                <h2 className="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
                   <Sparkles className="text-sky-500" size={18} />
                   <span>{language === 'th' ? 'ขั้นตอนที่ 3: ลงนามดิจิทัลและส่งคำขอ' : 'Step 3: Digital Signature & Submit'}</span>
                 </h2>
@@ -521,8 +531,8 @@ export default function NewBorrowPage() {
               </div>
 
               {/* Review summary box */}
-              <div className="p-5 border border-slate-150/60 dark:border-slate-850 bg-slate-50/50 dark:bg-slate-955/30 rounded-2xl space-y-4">
-                <h3 className="text-xs font-bold text-slate-700 dark:text-slate-350 border-b dark:border-slate-800 pb-2 flex items-center gap-1.5">
+              <div className="p-5 border border-slate-200/60 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 rounded-2xl space-y-4">
+                <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 border-b dark:border-slate-800 pb-2 flex items-center gap-1.5">
                   <CheckCircle size={14} className="text-emerald-500" />
                   <span>{language === 'th' ? 'สรุปรายการคำขอยืมครุภัณฑ์' : 'Borrow Request Summary'}</span>
                 </h3>
@@ -530,7 +540,7 @@ export default function NewBorrowPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
                     <span className="text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider text-[9px]">{language === 'th' ? 'ผู้ขอยืมสินทรัพย์:' : 'Borrower:'}</span>
-                    <span className="font-bold text-slate-850 dark:text-white text-xs mt-1 block">
+                    <span className="font-bold text-slate-800 dark:text-white text-xs mt-1 block">
                       {selectedBorrower ? (
                         <span className="text-sky-500 font-bold">
                           [{selectedBorrower.employeeCode}] {selectedBorrower.firstName} {selectedBorrower.lastName} ({selectedBorrower.department})
@@ -542,17 +552,17 @@ export default function NewBorrowPage() {
                   </div>
                   <div>
                     <span className="text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider text-[9px]">{language === 'th' ? 'อุปกรณ์ที่ยืม:' : 'Equipment to Borrow:'}</span>
-                    <span className="font-bold text-slate-850 dark:text-white text-xs mt-1 block">
+                    <span className="font-bold text-slate-800 dark:text-white text-xs mt-1 block">
                       [{selectedAsset?.assetCode}] {selectedAsset?.name}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider text-[9px]">{language === 'th' ? 'หมวดหมู่:' : 'Category:'}</span>
-                    <span className="font-bold text-slate-850 dark:text-white text-xs mt-1 block">{selectedAsset?.category}</span>
+                    <span className="font-bold text-slate-800 dark:text-white text-xs mt-1 block">{selectedAsset?.category}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider text-[9px]">{language === 'th' ? 'กำหนดการใช้งาน:' : 'Usage Schedule:'}</span>
-                    <span className="font-bold text-slate-850 dark:text-white text-xs mt-1 block leading-relaxed">
+                    <span className="font-bold text-slate-800 dark:text-white text-xs mt-1 block leading-relaxed">
                       {new Date(borrowDateVal).toLocaleDateString(language === 'th' ? 'th-TH' : 'en-US')} - {new Date(expectedReturnDateVal).toLocaleDateString(language === 'th' ? 'th-TH' : 'en-US')}
                     </span>
                   </div>
@@ -589,7 +599,7 @@ export default function NewBorrowPage() {
                   
                   {/* Overlay text */}
                   {!isCanvasSigned && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-300 dark:text-slate-750 text-[10px] font-bold">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-300 dark:text-slate-700 text-[10px] font-bold">
                       <PenTool size={20} className="mb-1 opacity-40 text-slate-400" />
                       <span>{language === 'th' ? 'วาดลายเซ็นตรงนี้ (เมาส์หรือระบบสัมผัส)' : 'Draw signature here (mouse or touch)'}</span>
                     </div>
@@ -611,7 +621,7 @@ export default function NewBorrowPage() {
                 <button
                   type="button"
                   onClick={prevStep}
-                  className="px-5 py-3 bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-650 dark:text-slate-300 rounded-2xl font-bold text-xs transition-colors cursor-pointer"
+                  className="px-5 py-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl font-bold text-xs transition-colors cursor-pointer"
                 >
                   {language === 'th' ? 'ย้อนกลับ' : 'Back'}
                 </button>

@@ -1,10 +1,26 @@
 import type { Metadata } from "next";
+import { Kanit, Sarabun } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import { LanguageProvider } from "@/components/providers/LanguageProvider";
+import { DialogProvider } from "@/components/providers/DialogProvider";
 import AppLayout from "@/components/layout/AppLayout";
+
+const kanit = Kanit({
+  subsets: ["thai", "latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-kanit",
+  display: "swap",
+});
+
+const sarabun = Sarabun({
+  subsets: ["thai", "latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-sarabun",
+  display: "swap",
+});
 
 /**
  * Nonce-based CSP requires dynamic rendering: Next injects the nonce during
@@ -96,13 +112,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className="h-full" suppressHydrationWarning>
-      <body className="min-h-full antialiased text-slate-900 bg-slate-50 dark:bg-slate-955 dark:text-slate-100 transition-colors duration-200">
+    <html lang="th" className={`h-full ${kanit.variable} ${sarabun.variable}`} suppressHydrationWarning>
+      <body className="min-h-full antialiased text-slate-900 bg-slate-50 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
         <ThemeProvider>
           <LanguageProvider>
             <AuthProvider>
               <ToastProvider>
-                <AppLayout>{children}</AppLayout>
+                <DialogProvider>
+                  <AppLayout>{children}</AppLayout>
+                </DialogProvider>
               </ToastProvider>
             </AuthProvider>
           </LanguageProvider>

@@ -396,7 +396,7 @@ function PublicScanContent() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-800">
               <Link
                 href="/"
-                className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 font-semibold rounded-xl text-xs transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-semibold rounded-xl text-xs transition-all flex items-center justify-center gap-2"
               >
                 {language === 'th' ? 'กลับหน้าหลัก' : 'Back to Home'}
               </Link>

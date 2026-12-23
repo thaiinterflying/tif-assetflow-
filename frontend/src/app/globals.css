@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @variant dark (&:where(.dark-theme, .dark-theme *));
@@ -19,8 +18,8 @@
   --border: #e2e8f0;
   --input: #f1f5f9;
 
-  --font-heading: 'Kanit', sans-serif;
-  --font-body: 'Sarabun', sans-serif;
+  --font-heading: var(--font-kanit), 'Kanit', sans-serif;
+  --font-body: var(--font-sarabun), 'Sarabun', sans-serif;
 }
 
 /* Dark mode configurations */
@@ -63,7 +62,42 @@
   }
 
   .text-slate-400 {
-    color: #64748b !important;
+    color: #94a3b8 !important;
+  }
+
+  /* Better contrast for dark status badges */
+  .badge-available,
+  .badge-returned {
+    color: #34d399;
+    background-color: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+
+  .badge-borrowed {
+    color: #60a5fa;
+    background-color: rgba(59, 130, 246, 0.14);
+    border-color: rgba(59, 130, 246, 0.3);
+  }
+
+  .badge-maintenance,
+  .badge-pending {
+    color: #fbbf24;
+    background-color: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .badge-lost,
+  .badge-rejected,
+  .badge-overdue {
+    color: #f87171;
+    background-color: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.35);
+  }
+
+  .badge-retired {
+    color: #cbd5e1;
+    background-color: rgba(100, 116, 139, 0.18);
+    border-color: rgba(100, 116, 139, 0.35);
   }
 
   /* Inputs, selects, and textareas */
@@ -504,11 +538,17 @@ h6 {
 }
 
 .gradient-text-indigo-blue {
-  color: #38bdf8;
+  background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .gradient-text-sunset {
-  color: #ef4444;
+  background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* ===== Aviation & HUD Loading Animations ===== */
@@ -516,6 +556,7 @@ h6 {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -525,6 +566,7 @@ h6 {
   from {
     transform: rotate(360deg);
   }
+
   to {
     transform: rotate(0deg);
   }
@@ -535,10 +577,12 @@ h6 {
     transform: translateY(4px) scale(0.96);
     filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.4));
   }
+
   50% {
     transform: translateY(-6px) scale(1.06);
     filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.9));
   }
+
   100% {
     transform: translateY(4px) scale(0.96);
     filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.4));
@@ -546,10 +590,13 @@ h6 {
 }
 
 @keyframes hudPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 0.4;
     transform: scale(0.98);
   }
+
   50% {
     opacity: 0.85;
     transform: scale(1.02);
@@ -561,12 +608,15 @@ h6 {
     top: -10%;
     opacity: 0;
   }
+
   20% {
     opacity: 1;
   }
+
   80% {
     opacity: 1;
   }
+
   100% {
     top: 110%;
     opacity: 0;
@@ -574,9 +624,12 @@ h6 {
 }
 
 @keyframes glowPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 20px rgba(14, 165, 233, 0.3), inset 0 0 15px rgba(14, 165, 233, 0.2);
   }
+
   50% {
     box-shadow: 0 0 35px rgba(14, 165, 233, 0.6), inset 0 0 25px rgba(14, 165, 233, 0.4);
   }
@@ -604,4 +657,17 @@ h6 {
 
 .animate-glow-pulse {
   animation: glowPulse 2s infinite ease-in-out;
-}
+}
+
+/* Respect user motion sensitivity preferences */
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

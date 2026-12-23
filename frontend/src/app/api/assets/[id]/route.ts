@@ -4,6 +4,7 @@ import { getAuthUser, unauthorized } from '@/lib/auth';
 import { requireRoles } from '@/lib/roles';
 import { updateAssetSchema, formatZodError } from '@/lib/validations';
 import { createAuditLog } from '@/lib/audit-log';
+import { cleanupAssetImage } from '@/lib/cloudinary';
 import { AssetStatus, BorrowStatus, Role } from '@prisma/client';
 
 type Params = { params: Promise<{ id: string }> };
@@ -82,6 +83,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     });
 
     await createAuditLog(user.sub, 'UPDATE_ASSET', 'Asset', id, asset, updated);
+    await cleanupAssetImage(asset, updated);
     return NextResponse.json(updated);
   } catch (error: any) {
     console.error('Update asset error:', error);
@@ -148,10 +150,11 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const retired = await prisma.asset.update({
       where: { id },
-      data: { status: AssetStatus.RETIRED, currentHolderId: null },
+      data: { status: AssetStatus.RETIRED, currentHolderId: null, imageUrl: null, cloudinaryPublicId: null },
     });
 
     await createAuditLog(user.sub, 'RETIRE_ASSET', 'Asset', id, asset, retired);
+    await cleanupAssetImage(asset, retired);
 
     const hasHistory = borrowCount > 0 || returnCount > 0;
     return NextResponse.json({

@@ -105,14 +105,14 @@ export default function SettingsPage() {
           <p className="text-slate-500 text-xs mt-1">{language === 'th' ? 'การตั้งค่าข้อมูลองค์กร ข้อมูลทางเทคนิค และนโยบายการยืม-คืนอุปกรณ์' : 'Configure organization details, technical info, and asset borrow policies'}</p>
         </div>
         {!isAdmin && (
-          <span className="px-3 py-1 bg-slate-100 border border-slate-200 text-slate-550 text-[10px] font-bold rounded-lg shrink-0 w-fit">
+          <span className="px-3 py-1 bg-slate-100 border border-slate-200 text-slate-500 text-[10px] font-bold rounded-lg shrink-0 w-fit">
             {language === 'th' ? 'โหมดอ่านอย่างเดียว (Read-only)' : 'Read-only Mode'}
           </span>
         )}
       </div>
 
       {successMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-250 text-emerald-700 rounded-xl text-xs flex items-center gap-2">
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2">
           <CheckCircle size={16} className="text-emerald-500 shrink-0" />
           <span className="font-semibold">{successMsg}</span>
         </div>
@@ -236,7 +236,7 @@ export default function SettingsPage() {
                   type="checkbox"
                   checked={true}
                   disabled={true}
-                  className="mt-0.5 rounded border-slate-300 text-sky-650 disabled:opacity-70"
+                  className="mt-0.5 rounded border-slate-300 text-sky-600 disabled:opacity-70"
                 />
                 <div className="space-y-0.5">
                   <span className="font-bold text-slate-500">{language === 'th' ? 'ระงับการยืมอุปกรณ์กรณีสูญหาย' : 'Suspend borrowing for lost equipment'}</span>
@@ -258,7 +258,7 @@ export default function SettingsPage() {
             <h2 className="text-sm font-bold text-slate-800">{language === 'th' ? 'ข้อมูลด้านเทคนิค / Tech Stack Details' : 'Tech Stack Details'}</h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-650">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-600">
             <div>
               <p className="text-slate-400 font-semibold">{language === 'th' ? 'ระบบฐานข้อมูลหลัก' : 'Primary Database'}</p>
               <p className="text-slate-700 font-bold mt-1">Neon Serverless PostgreSQL (Prisma ORM)</p>

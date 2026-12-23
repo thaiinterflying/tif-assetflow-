@@ -34,6 +34,7 @@ import { TableSkeleton } from '@/components/common/Skeleton';
 import PageTransition from '@/components/common/PageTransition';
 import AnimatedCounter from '@/components/common/AnimatedCounter';
 import { useToast } from '@/components/providers/ToastProvider';
+import { useDialog } from '@/components/providers/DialogProvider';
 
 interface BorrowRequest {
   id: string;
@@ -82,6 +83,7 @@ function BorrowContent() {
   const { t, language } = useLanguage();
   const searchParams = useSearchParams();
   const toast = useToast();
+  const dialog = useDialog();
   const [requests, setRequests] = useState<BorrowRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'pending' | 'history'>('pending');
@@ -163,7 +165,11 @@ function BorrowContent() {
   }, [selectedReturn]);
 
   const handleApprove = async (id: string, requestNo: string) => {
-    if (!confirm(t('confirmApproveBorrow', { requestNo }))) return;
+    const confirmed = await dialog.confirm({
+      message: t('confirmApproveBorrow', { requestNo }),
+      variant: 'success',
+    });
+    if (!confirmed) return;
     try {
       await api.patch(`/borrow-requests/${id}/approve`);
       toast.success(t('approvedSuccess'), `${t('approvedBorrow')}${requestNo}`);
@@ -174,7 +180,12 @@ function BorrowContent() {
   };
 
   const handleReject = async (id: string, requestNo: string) => {
-    const reason = prompt(t('confirmReject') || t('promptRejectReason'));
+    const reason = await dialog.prompt({
+      title: language === 'th' ? 'ปฏิเสธคำขอยืม' : 'Reject Borrow Request',
+      message: t('confirmReject') || t('promptRejectReason'),
+      variant: 'danger',
+      required: true,
+    });
     if (reason === null) return;
     if (!reason.trim()) {
       toast.warning(t('reasonRequired'), t('reasonRequiredDesc'));
@@ -191,7 +202,11 @@ function BorrowContent() {
   };
 
   const handleCancel = async (id: string, requestNo: string) => {
-    if (!confirm(t('confirmCancel', { requestNo }))) return;
+    const confirmed = await dialog.confirm({
+      message: t('confirmCancel', { requestNo }),
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await api.patch(`/borrow-requests/${id}/cancel`);
       toast.success(t('cancelledSuccess'), `${t('cancelledRequest')}${requestNo}`);
@@ -205,7 +220,11 @@ function BorrowContent() {
     if (!selectedReturn) return;
     const reqNo = selectedReturn.requestNo;
     const id = selectedReturn.id;
-    if (!confirm(t('confirmApproveReturn', { requestNo: reqNo }))) return;
+    const confirmed = await dialog.confirm({
+      message: t('confirmApproveReturn', { requestNo: reqNo }),
+      variant: 'success',
+    });
+    if (!confirmed) return;
     try {
       await api.patch(`/borrow-requests/${id}/approve-return`, {
         returnDate: new Date(customReturnDate).toISOString(),
@@ -242,7 +261,11 @@ function BorrowContent() {
   };
 
   const handleRejectReturn = async (id: string, requestNo: string) => {
-    if (!confirm(t('confirmRejectReturn', { requestNo }))) return;
+    const confirmed = await dialog.confirm({
+      message: t('confirmRejectReturn', { requestNo }),
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await api.patch(`/borrow-requests/${id}/reject-return`);
       toast.success(t('rejectReturnSuccess'), `${t('rejectReturnCode')}${requestNo}`);
@@ -319,7 +342,11 @@ function BorrowContent() {
   };
 
   const handleApproveExtension = async (item: BorrowRequest) => {
-    if (!confirm(t('confirmApproveExtension'))) return;
+    const confirmed = await dialog.confirm({
+      message: t('confirmApproveExtension'),
+      variant: 'success',
+    });
+    if (!confirmed) return;
     setReviewingExtension(true);
     try {
       await api.patch(`/borrow-requests/${item.id}/approve-extension`);
@@ -340,7 +367,12 @@ function BorrowContent() {
   };
 
   const handleRejectExtension = async (item: BorrowRequest) => {
-    const reason = prompt(t('confirmRejectExtension'));
+    const reason = await dialog.prompt({
+      title: language === 'th' ? 'ปฏิเสธคำขอยืมต่อ' : 'Reject Extension Request',
+      message: t('confirmRejectExtension'),
+      variant: 'danger',
+      required: true,
+    });
     if (reason === null) return;
     if (!reason.trim()) {
       toast.warning(t('reasonRequired'), t('reasonRequiredDesc'));
@@ -372,49 +404,49 @@ function BorrowContent() {
     switch (status) {
       case 'PENDING':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-amber-50 dark:bg-amber-955/20 text-amber-600 dark:text-amber-400 border border-amber-250/60 dark:border-amber-900/50">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-900/50">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
             {t('PENDING')}
           </span>
         );
       case 'EXTENSION_PENDING':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-purple-50 dark:bg-purple-955/20 text-purple-650 dark:text-purple-400 border border-purple-250/60 dark:border-purple-900/50">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-purple-50 dark:bg-purple-950/20 text-purple-600 dark:text-purple-400 border border-purple-200/60 dark:border-purple-900/50">
             <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse"></span>
             {t('EXTENSION_PENDING')}
           </span>
         );
       case 'RETURN_PENDING':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-orange-50 dark:bg-orange-955/20 text-orange-600 dark:text-orange-400 border border-orange-250/60 dark:border-orange-900/50">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400 border border-orange-200/60 dark:border-orange-900/50">
             <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-ping"></span>
             {t('RETURN_PENDING')}
           </span>
         );
       case 'BORROWED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-blue-50 dark:bg-blue-955/20 text-blue-650 dark:text-blue-450 border border-blue-250/60 dark:border-blue-900/50">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 border border-blue-200/60 dark:border-blue-900/50">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
             {t('BORROWED')}
           </span>
         );
       case 'RETURNED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-955/20 text-emerald-600 dark:text-emerald-400 border border-emerald-250/60 dark:border-emerald-900/50">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-900/50">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             {t('RETURNED')}
           </span>
         );
       case 'REJECTED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-rose-50 dark:bg-rose-955/20 text-rose-600 dark:text-rose-400 border border-rose-250/60 dark:border-rose-900/50">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 border border-rose-200/60 dark:border-rose-900/50">
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
             {t('REJECTED')}
           </span>
         );
       case 'OVERDUE':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-red-50 dark:bg-red-955/30 text-red-500 dark:text-red-400 border border-red-250/60 dark:border-red-900/50 animate-pulse font-sans">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-red-50 dark:bg-red-950/30 text-red-500 dark:text-red-400 border border-red-200/60 dark:border-red-900/50 animate-pulse font-sans">
             <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
             {t('OVERDUE')}
           </span>
@@ -422,23 +454,23 @@ function BorrowContent() {
       case 'CANCELLED':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full bg-slate-50 dark:bg-slate-800/30 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-450"></span>
+            <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
             {t('CANCELLED')}
           </span>
         );
       default:
-        return <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-slate-100 text-slate-650">{status}</span>;
+        return <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600">{status}</span>;
     }
   };
 
   const getConditionBadge = (cond: string) => {
     switch (cond) {
       case 'NORMAL':
-        return <span className="px-2.5 py-1 text-[10px] bg-emerald-50 text-emerald-600 border border-emerald-250 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900 rounded-lg font-bold">{t('conditionNormal')}</span>;
+        return <span className="px-2.5 py-1 text-[10px] bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900 rounded-lg font-bold">{t('conditionNormal')}</span>;
       case 'INCOMPLETE':
-        return <span className="px-2.5 py-1 text-[10px] bg-amber-50 text-amber-600 border border-amber-250 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900 rounded-lg font-bold">{t('conditionIncomplete')}</span>;
+        return <span className="px-2.5 py-1 text-[10px] bg-amber-50 text-amber-600 border border-amber-200 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900 rounded-lg font-bold">{t('conditionIncomplete')}</span>;
       case 'DAMAGED':
-        return <span className="px-2.5 py-1 text-[10px] bg-red-50 text-red-650 border border-red-200 dark:bg-red-955/25 dark:text-red-400 dark:border-red-900 rounded-lg font-bold">{t('conditionDamaged')}</span>;
+        return <span className="px-2.5 py-1 text-[10px] bg-red-50 text-red-600 border border-red-200 dark:bg-red-950/25 dark:text-red-400 dark:border-red-900 rounded-lg font-bold">{t('conditionDamaged')}</span>;
       case 'LOST':
         return <span className="px-2.5 py-1 text-[10px] bg-red-950/20 text-red-500 border border-red-900 rounded-lg font-bold font-sans">{t('conditionLost')}</span>;
       default:
@@ -710,7 +742,7 @@ function BorrowContent() {
       {/* Stats Cards Section */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1: Total */}
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-150/60 dark:border-slate-800 shadow-sm flex items-center justify-between card-hover relative overflow-hidden group animate-fade-in-up stagger-1">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/60 dark:border-slate-800 shadow-sm flex items-center justify-between card-hover relative overflow-hidden group animate-fade-in-up stagger-1">
           <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-slate-100/40 dark:bg-slate-800/10 group-hover:scale-125 transition-transform duration-500 blur-xl"></div>
           <div className="relative space-y-1">
             <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('totalRequests')}</p>
@@ -718,13 +750,13 @@ function BorrowContent() {
               <AnimatedCounter value={statsCounts.total} /> <span className="text-xs font-normal text-slate-400">{t('items')}</span>
             </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-955/50 text-slate-500 flex items-center justify-center shrink-0 border border-slate-100 dark:border-slate-800 relative z-10 shadow-inner">
+          <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-950/50 text-slate-500 flex items-center justify-center shrink-0 border border-slate-100 dark:border-slate-800 relative z-10 shadow-inner">
             <ClipboardList size={22} />
           </div>
         </div>
 
         {/* Card 2: Pending */}
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-150/60 dark:border-slate-800 shadow-sm flex items-center justify-between card-hover relative overflow-hidden group animate-fade-in-up stagger-2">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/60 dark:border-slate-800 shadow-sm flex items-center justify-between card-hover relative overflow-hidden group animate-fade-in-up stagger-2">
           <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-amber-500/5 group-hover:scale-125 transition-transform duration-500 blur-xl"></div>
           <div className="relative space-y-1">
             <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('pendingReview')}</p>
@@ -732,13 +764,13 @@ function BorrowContent() {
               <AnimatedCounter value={statsCounts.pending} /> <span className="text-xs font-normal text-slate-400">{t('items')}</span>
             </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-955/20 text-amber-500 flex items-center justify-center shrink-0 border border-amber-100 dark:border-amber-900/30 relative z-10 shadow-inner">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/20 text-amber-500 flex items-center justify-center shrink-0 border border-amber-100 dark:border-amber-900/30 relative z-10 shadow-inner">
             <AlertCircle size={22} className={statsCounts.pending > 0 ? 'animate-pulse' : ''} />
           </div>
         </div>
 
         {/* Card 3: Borrowed */}
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-150/60 dark:border-slate-800 shadow-sm flex items-center justify-between card-hover relative overflow-hidden group animate-fade-in-up stagger-3">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/60 dark:border-slate-800 shadow-sm flex items-center justify-between card-hover relative overflow-hidden group animate-fade-in-up stagger-3">
           <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-sky-500/5 group-hover:scale-125 transition-transform duration-500 blur-xl"></div>
           <div className="relative space-y-1">
             <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('currentlyBorrowed')}</p>
@@ -746,13 +778,13 @@ function BorrowContent() {
               <AnimatedCounter value={statsCounts.borrowed} /> <span className="text-xs font-normal text-slate-400">{t('items')}</span>
             </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-955/20 text-sky-500 flex items-center justify-center shrink-0 border border-sky-100 dark:border-sky-900/30 relative z-10 shadow-inner">
+          <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/20 text-sky-500 flex items-center justify-center shrink-0 border border-sky-100 dark:border-sky-900/30 relative z-10 shadow-inner">
             <FileText size={22} />
           </div>
         </div>
 
         {/* Card 4: Overdue */}
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-150/60 dark:border-slate-800 shadow-sm flex items-center justify-between card-hover relative overflow-hidden group animate-fade-in-up stagger-4">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/60 dark:border-slate-800 shadow-sm flex items-center justify-between card-hover relative overflow-hidden group animate-fade-in-up stagger-4">
           <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-red-500/5 group-hover:scale-125 transition-transform duration-500 blur-xl"></div>
           <div className="relative space-y-1">
             <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('overdueReturn')}</p>
@@ -760,7 +792,7 @@ function BorrowContent() {
               <AnimatedCounter value={statsCounts.overdue} /> <span className="text-xs font-normal text-slate-400">{t('items')}</span>
             </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-955/20 text-red-500 flex items-center justify-center shrink-0 border border-red-100 dark:border-red-900/30 relative z-10 shadow-inner">
+          <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/20 text-red-500 flex items-center justify-center shrink-0 border border-red-100 dark:border-red-900/30 relative z-10 shadow-inner">
             <Ban size={22} className={statsCounts.overdue > 0 ? 'animate-bounce' : ''} />
           </div>
         </div>
@@ -770,7 +802,7 @@ function BorrowContent() {
       <div className="space-y-5">
         {/* Tabs for Admin/Approver */}
         {showTabs && (
-          <div className="flex border-b border-slate-150 dark:border-slate-850 font-heading">
+          <div className="flex border-b border-slate-200 dark:border-slate-800 font-heading">
             <button
               onClick={() => {
                 setActiveTab('pending');
@@ -779,7 +811,7 @@ function BorrowContent() {
               className={`px-6 py-4 text-xs font-bold border-b-[3px] transition-all duration-200 cursor-pointer ${
                 activeTab === 'pending'
                   ? 'border-sky-500 text-sky-600 dark:text-sky-400'
-                  : 'border-transparent text-slate-400 hover:text-slate-650 dark:hover:text-slate-300'
+                  : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
               }`}
             >
               {t('pendingTab')} ({requests.filter(r => r.status === 'PENDING' || r.status === 'RETURN_PENDING').length})
@@ -792,7 +824,7 @@ function BorrowContent() {
               className={`px-6 py-4 text-xs font-bold border-b-[3px] transition-all duration-200 cursor-pointer ${
                 activeTab === 'history'
                   ? 'border-sky-500 text-sky-600 dark:text-sky-400'
-                  : 'border-transparent text-slate-400 hover:text-slate-650 dark:hover:text-slate-300'
+                  : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
               }`}
             >
               {t('historyTab')} ({requests.filter(r => r.status !== 'PENDING' && r.status !== 'RETURN_PENDING').length})
@@ -814,12 +846,12 @@ function BorrowContent() {
                     className={`px-4 py-2.5 rounded-2xl text-[11px] font-bold transition-all duration-200 cursor-pointer flex items-center gap-1.5 border whitespace-nowrap
                       ${isActive 
                         ? 'bg-sky-500 text-white border-sky-500 shadow-md shadow-sky-500/10' 
-                        : 'bg-white hover:bg-slate-50 text-slate-500 border-slate-200/80 dark:bg-slate-900 dark:border-slate-800 dark:hover:bg-slate-850 dark:text-slate-400'
+                        : 'bg-white hover:bg-slate-50 text-slate-500 border-slate-200/80 dark:bg-slate-900 dark:border-slate-800 dark:hover:bg-slate-800 dark:text-slate-400'
                       }`}
                   >
                     <span>{opt.label}</span>
                     <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold
-                      ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-850 text-slate-400 dark:text-slate-500'}`}>
+                      ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'}`}>
                       {opt.count}
                     </span>
                   </button>
@@ -835,7 +867,7 @@ function BorrowContent() {
                   placeholder={t('searchBorrowPlaceholder')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl pl-4 pr-10 py-3 text-xs text-slate-700 dark:text-slate-350 focus:outline-none focus:border-sky-500 dark:focus:border-sky-500 transition-colors shadow-sm"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl pl-4 pr-10 py-3 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-sky-500 dark:focus:border-sky-500 transition-colors shadow-sm"
                 />
                 <div className="absolute top-3.5 right-3.5 text-slate-400">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
@@ -866,9 +898,9 @@ function BorrowContent() {
       {loading ? (
         <TableSkeleton rows={6} cols={7} />
       ) : filteredList.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-150/60 dark:border-slate-800 rounded-3xl p-16 text-center text-slate-400 shadow-sm flex flex-col items-center justify-center animate-fade-in max-w-lg mx-auto mt-6">
-          <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-955/50 border border-slate-100 dark:border-slate-800 text-slate-400 flex items-center justify-center mb-4 shadow-inner">
-            <Inbox size={32} className="text-slate-350 dark:text-slate-650" />
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-3xl p-16 text-center text-slate-400 shadow-sm flex flex-col items-center justify-center animate-fade-in max-w-lg mx-auto mt-6">
+          <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800 text-slate-400 flex items-center justify-center mb-4 shadow-inner">
+            <Inbox size={32} className="text-slate-300 dark:text-slate-600" />
           </div>
           <h3 className="text-sm font-bold text-slate-755 dark:text-slate-300">{t('noBorrowFound')}</h3>
           <p className="text-[11px] text-slate-400 mt-1.5 max-w-xs leading-relaxed">
@@ -876,11 +908,11 @@ function BorrowContent() {
           </p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-150/60 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm animate-fade-in">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm animate-fade-in">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50/50 dark:bg-slate-900 border-b border-slate-150 dark:border-slate-850 text-slate-500 dark:text-slate-450 text-[10px] font-bold uppercase tracking-wider">
+                <tr className="bg-slate-50/50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-wider">
                   <th className="px-6 py-4.5">{t('requestNo')}</th>
                   <th className="px-6 py-4.5">{t('borrowerDepartment')}</th>
                   <th className="px-6 py-4.5">{t('assetCode')}</th>
@@ -897,7 +929,7 @@ function BorrowContent() {
                     <tr key={item.id} className="table-row-hover transition-all duration-150">
                       {/* Request No */}
                       <td className="px-6 py-4.5">
-                        <span className="font-mono font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-955/40 border border-sky-100 dark:border-sky-900/50 px-2.5 py-1.5 rounded-xl text-[10px] shadow-sm">
+                        <span className="font-mono font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 border border-sky-100 dark:border-sky-900/50 px-2.5 py-1.5 rounded-xl text-[10px] shadow-sm">
                           {item.requestNo}
                         </span>
                       </td>
@@ -966,7 +998,7 @@ function BorrowContent() {
                               </button>
                               <button
                                 onClick={() => handleReject(item.id, item.requestNo)}
-                                className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-650 dark:bg-rose-955/20 dark:text-rose-400 border border-rose-200 dark:border-rose-900 rounded-xl transition-all hover:scale-110 active:scale-95 cursor-pointer"
+                                className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/20 dark:text-rose-400 border border-rose-200 dark:border-rose-900 rounded-xl transition-all hover:scale-110 active:scale-95 cursor-pointer"
                                 title={t('rejectRequestTitle')}
                               >
                                 <X size={14} />
@@ -990,7 +1022,7 @@ function BorrowContent() {
                           {item.status === 'RETURNED' && user?.role === 'ADMIN' && (
                             <button
                               onClick={() => setSelectedReturn(item)}
-                              className="flex items-center gap-1.5 px-3 py-2 bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-650 dark:text-slate-300 border border-slate-200 dark:border-slate-800 rounded-xl transition-all hover:scale-[1.02] active:scale-95 cursor-pointer text-[10px] font-bold"
+                              className="flex items-center gap-1.5 px-3 py-2 bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 rounded-xl transition-all hover:scale-[1.02] active:scale-95 cursor-pointer text-[10px] font-bold"
                               title={t('inspectReturnTitle')}
                             >
                               <Eye size={12} />
@@ -1014,7 +1046,7 @@ function BorrowContent() {
                             <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => setSelectedExtensionReview(item)}
-                                className="flex items-center gap-1.5 px-3 py-2 bg-purple-50 dark:bg-purple-950/30 hover:bg-purple-100 text-purple-650 dark:text-purple-400 border border-purple-200 dark:border-purple-900/50 rounded-xl transition-all hover:scale-[1.02] active:scale-95 cursor-pointer text-[10px] font-bold shadow-sm"
+                                className="flex items-center gap-1.5 px-3 py-2 bg-purple-50 dark:bg-purple-950/30 hover:bg-purple-100 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-900/50 rounded-xl transition-all hover:scale-[1.02] active:scale-95 cursor-pointer text-[10px] font-bold shadow-sm"
                                 title={t('checkExtensionTitle')}
                               >
                                 <Eye size={12} />
@@ -1029,7 +1061,7 @@ function BorrowContent() {
                               </button>
                               <button
                                 onClick={() => handleRejectExtension(item)}
-                                className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-650 dark:bg-rose-955/20 dark:text-rose-400 border border-rose-200 dark:border-rose-900 rounded-xl transition-all hover:scale-110 active:scale-95 cursor-pointer"
+                                className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/20 dark:text-rose-400 border border-rose-200 dark:border-rose-900 rounded-xl transition-all hover:scale-110 active:scale-95 cursor-pointer"
                                 title={t('rejectExtension')}
                               >
                                 <X size={14} />
@@ -1038,7 +1070,7 @@ function BorrowContent() {
                           )}
 
                           {item.status === 'EXTENSION_PENDING' && user?.role === 'STAFF' && (
-                            <span className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-purple-50 dark:bg-purple-955/20 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-900/40">
+                            <span className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-purple-50 dark:bg-purple-950/20 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-900/40">
                               {language === 'th' ? 'รอพิจารณาคำขอยืมต่อ' : 'Pending Extension Review'}
                             </span>
                           )}
@@ -1047,7 +1079,7 @@ function BorrowContent() {
                             <div className="flex justify-center items-center gap-1.5">
                               <Link
                                 href={`/assets/${item.asset?.id || ''}`}
-                                className="p-2 border border-slate-200 dark:border-slate-850 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 text-slate-500 rounded-xl transition-colors cursor-pointer"
+                                className="p-2 border border-slate-200 dark:border-slate-800 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-400 text-slate-500 rounded-xl transition-colors cursor-pointer"
                                 title={language === 'th' ? 'รายละเอียดสินทรัพย์' : 'Asset Details'}
                               >
                                 <Eye size={14} />
@@ -1057,7 +1089,7 @@ function BorrowContent() {
                                   {/* กรณี 1: เมื่อกำหนดเวลาต้องคืนของ ส่งคืนตามปกติ */}
                                   <Link
                                     href={`/returns/new?requestId=${item.id}`}
-                                    className="inline-flex items-center gap-1 px-3 py-2 bg-emerald-50 dark:bg-emerald-955/20 hover:bg-emerald-100 text-emerald-600 dark:text-emerald-455 border border-emerald-250 dark:border-emerald-900/50 rounded-xl transition-all hover:scale-[1.02] active:scale-95 cursor-pointer font-bold text-[10px]"
+                                    className="inline-flex items-center gap-1 px-3 py-2 bg-emerald-50 dark:bg-emerald-950/20 hover:bg-emerald-100 text-emerald-600 dark:text-emerald-455 border border-emerald-200 dark:border-emerald-900/50 rounded-xl transition-all hover:scale-[1.02] active:scale-95 cursor-pointer font-bold text-[10px]"
                                     title={language === 'th' ? 'กรณี 1: คืนของตามปกติ' : 'Case 1: Normal Return'}
                                   >
                                     <Undo2 size={12} />
@@ -1067,7 +1099,7 @@ function BorrowContent() {
                                   {/* กรณี 2: ถ้าต้องการยืมต่อ ให้มีปุ่ม เช็ค ว่าอุปกรณ์ นั้นมีปัญหาอะไรไหม จะมีเช็ค box ให้ติ๊กถูก และก็ทำการกดยืมต่อ */}
                                   <button
                                     onClick={() => openExtendModal(item)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-50 dark:bg-indigo-955/30 hover:bg-indigo-100 text-indigo-650 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-900/50 rounded-xl transition-all hover:scale-[1.02] active:scale-95 cursor-pointer font-bold text-[10px] shadow-sm"
+                                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-50 dark:bg-indigo-950/30 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-900/50 rounded-xl transition-all hover:scale-[1.02] active:scale-95 cursor-pointer font-bold text-[10px] shadow-sm"
                                     title={language === 'th' ? 'กรณี 2: เช็คสภาพอุปกรณ์และยืมต่อ' : 'Case 2: Inspect & Extend Borrow'}
                                   >
                                     <Clock size={12} className="text-indigo-500" />
@@ -1091,7 +1123,7 @@ function BorrowContent() {
       {/* Return Details Modal */}
       {selectedReturn && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-850 p-6 rounded-3xl shadow-xl max-w-md w-full relative flex flex-col gap-5 animate-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-6 rounded-3xl shadow-xl max-w-md w-full relative flex flex-col gap-5 animate-in zoom-in-95 duration-200">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b dark:border-slate-800">
               <div className="flex items-center gap-2 text-sky-500">
@@ -1100,7 +1132,7 @@ function BorrowContent() {
               </div>
               <button
                 onClick={() => setSelectedReturn(null)}
-                className="p-1.5 hover:bg-slate-150 dark:hover:bg-slate-850 rounded-xl text-slate-400 hover:text-slate-650 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
               >
                 <X size={16} />
               </button>
@@ -1109,18 +1141,18 @@ function BorrowContent() {
             {/* Content */}
             <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
               {/* Asset Info Card */}
-              <div className="grid grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-955 p-4 rounded-2xl border border-slate-100 dark:border-slate-850">
+              <div className="grid grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-950 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{language === 'th' ? 'สินทรัพย์' : 'Asset'}</p>
                   <p className="text-xs font-bold text-slate-800 dark:text-white mt-1 leading-snug">{selectedReturn.asset?.name || '-'}</p>
-                  <p className="text-[9px] text-slate-450 font-mono mt-0.5">{selectedReturn.asset?.assetCode || '-'}</p>
+                  <p className="text-[9px] text-slate-400 font-mono mt-0.5">{selectedReturn.asset?.assetCode || '-'}</p>
                 </div>
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{language === 'th' ? 'ผู้ส่งคืน' : 'Returner'}</p>
                   <p className="text-xs font-bold text-slate-800 dark:text-white mt-1 leading-snug">
                     {selectedReturn.borrower?.firstName || ''} {selectedReturn.borrower?.lastName || ''}
                   </p>
-                  <p className="text-[9px] text-slate-450 mt-0.5">{language === 'th' ? 'แผนก' : 'Dept'}: {selectedReturn.borrower?.department || '-'}</p>
+                  <p className="text-[9px] text-slate-400 mt-0.5">{language === 'th' ? 'แผนก' : 'Dept'}: {selectedReturn.borrower?.department || '-'}</p>
                 </div>
               </div>
 
@@ -1143,7 +1175,7 @@ function BorrowContent() {
               {/* Return Condition reported */}
               <div className="space-y-3 pt-3 border-t dark:border-slate-800">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-750 dark:text-slate-300">{language === 'th' ? 'สภาพครุภัณฑ์ที่ส่งคืน:' : 'Returned Condition:'}</span>
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{language === 'th' ? 'สภาพครุภัณฑ์ที่ส่งคืน:' : 'Returned Condition:'}</span>
                   <span className="text-xs">
                     {selectedReturn.assetReturn && getConditionBadge(selectedReturn.assetReturn.condition)}
                   </span>
@@ -1159,7 +1191,7 @@ function BorrowContent() {
                       type="datetime-local"
                       value={customReturnDate}
                       onChange={(e) => setCustomReturnDate(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-sky-500"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-sky-500"
                     />
                   ) : selectedReturn.status === 'RETURNED' ? (
                     // In already approved state, display as editable fields
@@ -1169,7 +1201,7 @@ function BorrowContent() {
                           type="datetime-local"
                           value={customReturnDate}
                           onChange={(e) => setCustomReturnDate(e.target.value)}
-                          className="flex-1 bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-sky-500"
+                          className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-sky-500"
                         />
                         <button
                           onClick={handleSaveReturnDate}
@@ -1186,7 +1218,7 @@ function BorrowContent() {
                         </button>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-955 px-3.5 py-2 rounded-xl border border-slate-100 dark:border-slate-850">
+                      <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-950 px-3.5 py-2 rounded-xl border border-slate-100 dark:border-slate-800">
                         <span className="font-semibold text-slate-700 dark:text-slate-300">
                           {new Date(selectedReturn.assetReturn?.returnDate || '').toLocaleString(language === 'th' ? 'th-TH' : 'en-US')}
                         </span>
@@ -1219,8 +1251,8 @@ function BorrowContent() {
                 
                 {/* Notes */}
                 {selectedReturn.assetReturn?.conditionNote && (
-                  <div className="bg-slate-50 dark:bg-slate-955 p-3 rounded-2xl border border-slate-100 dark:border-slate-850 text-xs text-slate-650 dark:text-slate-400 leading-relaxed shadow-inner">
-                    <p className="font-bold text-slate-450 dark:text-slate-500 text-[10px] mb-1">{language === 'th' ? 'หมายเหตุสภาพที่รายงาน:' : 'Reported Condition Note:'}</p>
+                  <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-2xl border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 leading-relaxed shadow-inner">
+                    <p className="font-bold text-slate-400 dark:text-slate-500 text-[10px] mb-1">{language === 'th' ? 'หมายเหตุสภาพที่รายงาน:' : 'Reported Condition Note:'}</p>
                     {selectedReturn.assetReturn.conditionNote}
                   </div>
                 )}
@@ -1241,7 +1273,7 @@ function BorrowContent() {
                     <p className="text-[9px] text-slate-400 text-center mt-1">{language === 'th' ? 'คลิกที่ภาพเพื่อขยายภาพขนาดเต็ม' : 'Click image to view full size'}</p>
                   </div>
                 ) : (
-                  <p className="text-[10px] text-slate-400 italic bg-slate-50/50 dark:bg-slate-955/50 py-2 px-3 rounded-xl border border-dashed dark:border-slate-800 text-center font-medium">
+                  <p className="text-[10px] text-slate-400 italic bg-slate-50/50 dark:bg-slate-950/50 py-2 px-3 rounded-xl border border-dashed dark:border-slate-800 text-center font-medium">
                     {language === 'th' ? 'ไม่มีรูปภาพประกอบสภาพส่งคืน' : 'No return condition photos'}
                   </p>
                 )}
@@ -1252,7 +1284,7 @@ function BorrowContent() {
             <div className="pt-4 border-t dark:border-slate-800 flex justify-end gap-3">
               <button
                 onClick={() => setSelectedReturn(null)}
-                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
               >
                 {language === 'th' ? 'ปิดหน้าต่าง' : 'Close'}
               </button>
@@ -1264,7 +1296,7 @@ function BorrowContent() {
                       const reqNo = selectedReturn.requestNo;
                       await handleRejectReturn(selectedReturn.id, reqNo);
                     }}
-                    className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-650 dark:bg-rose-955/20 dark:text-rose-400 dark:border-rose-900 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                    className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
                   >
                     {language === 'th' ? 'ปฏิเสธการคืน' : 'Reject Return'}
                   </button>
@@ -1291,9 +1323,9 @@ function BorrowContent() {
         >
           <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl shadow-2xl max-w-lg w-full flex flex-col overflow-hidden my-auto max-h-[92vh]">
             {/* 1. FIXED Header (ไม่เลื่อนหาย) */}
-            <div className="p-5 sm:p-6 border-b border-slate-150 dark:border-slate-800 flex items-center justify-between shrink-0 bg-white dark:bg-slate-900">
+            <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0 bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-955/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-100 dark:border-indigo-900/50 shrink-0 shadow-inner">
+                <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-100 dark:border-indigo-900/50 shrink-0 shadow-inner">
                   <Clock size={20} />
                 </div>
                 <div>
@@ -1317,7 +1349,7 @@ function BorrowContent() {
             {/* 2. SCROLLABLE Body (เลื่อนดูข้อมูลได้เฉพาะส่วนนี้) */}
             <div className="p-5 sm:p-6 space-y-4 overflow-y-auto max-h-[58vh] sm:max-h-[62vh]">
               {/* Asset Summary Card */}
-              <div className="p-3.5 bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-150 dark:border-slate-850 flex items-center justify-between gap-3">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">{language === 'th' ? 'สินทรัพย์ที่ขอยืมต่อ' : 'Asset Being Extended'}</span>
                   <p className="text-xs font-bold text-slate-800 dark:text-white mt-0.5 truncate">{selectedExtendItem.asset?.name}</p>
@@ -1394,7 +1426,7 @@ function BorrowContent() {
               </div>
 
               {/* Step 2: Extension Details */}
-              <div className="space-y-3 pt-3 border-t border-slate-150 dark:border-slate-800">
+              <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-1.5">
                   <Clock size={16} className="text-indigo-500" />
                   <h4 className="text-xs font-bold text-slate-800 dark:text-white">
@@ -1436,7 +1468,7 @@ function BorrowContent() {
 
               {/* Validation warning if checkbox not ticked */}
               {!isConditionChecked && (
-                <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-955/20 border border-amber-200 dark:border-amber-900/40 rounded-xl text-[11px] text-amber-700 dark:text-amber-300">
+                <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-xl text-[11px] text-amber-700 dark:text-amber-300">
                   <AlertCircle size={15} className="shrink-0 text-amber-500" />
                   <span>{language === 'th' ? 'กรุณาเช็คและติ๊กถูกยืนยันสภาพอุปกรณ์ในข้อ 1 ด้านบน เพื่อเปิดใช้งานปุ่มกดยืมต่อ' : 'Please check the verification box in step 1 above to enable the extend button'}</span>
                 </div>
@@ -1444,11 +1476,11 @@ function BorrowContent() {
             </div>
 
             {/* 3. FIXED Footer (ติดอยู่ที่ด้านล่างเสมอ ไม่เลื่อนหนี) */}
-            <div className="p-4 sm:p-5 border-t border-slate-150 dark:border-slate-800 flex items-center justify-end gap-3 shrink-0 bg-slate-50/80 dark:bg-slate-950/80">
+            <div className="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3 shrink-0 bg-slate-50/80 dark:bg-slate-950/80">
               <button
                 type="button"
                 onClick={() => setSelectedExtendItem(null)}
-                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
               >
                 {language === 'th' ? 'ยกเลิก' : 'Cancel'}
               </button>
@@ -1485,9 +1517,9 @@ function BorrowContent() {
         >
           <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl shadow-2xl max-w-lg w-full flex flex-col overflow-hidden my-auto max-h-[92vh]">
             {/* 1. FIXED Header */}
-            <div className="p-5 sm:p-6 border-b border-slate-150 dark:border-slate-800 flex items-center justify-between shrink-0 bg-white dark:bg-slate-900">
+            <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0 bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-955/40 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-100 dark:border-purple-900/40 shadow-inner shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-100 dark:border-purple-900/40 shadow-inner shrink-0">
                   <Eye size={20} />
                 </div>
                 <div>
@@ -1511,7 +1543,7 @@ function BorrowContent() {
             {/* 2. SCROLLABLE Body */}
             <div className="p-5 sm:p-6 space-y-4 overflow-y-auto max-h-[58vh] sm:max-h-[62vh] text-xs">
               {/* Asset & Borrower Info */}
-              <div className="p-4 bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-150 dark:border-slate-850 space-y-2.5">
+              <div className="p-4 bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
                 <div className="flex justify-between items-start gap-2">
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{language === 'th' ? 'ผู้ขอยืมต่อ:' : 'Borrower:'}</span>
@@ -1519,7 +1551,7 @@ function BorrowContent() {
                       {selectedExtensionReview.borrower?.firstName} {selectedExtensionReview.borrower?.lastName} ({selectedExtensionReview.borrower?.department})
                     </p>
                   </div>
-                  <span className="font-mono text-[10px] font-bold px-2.5 py-1 rounded-xl bg-sky-50 dark:bg-sky-955/40 text-sky-600 border border-sky-100 dark:border-sky-900/50 shrink-0">
+                  <span className="font-mono text-[10px] font-bold px-2.5 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 border border-sky-100 dark:border-sky-900/50 shrink-0">
                     {selectedExtensionReview.requestNo}
                   </span>
                 </div>
@@ -1549,13 +1581,13 @@ function BorrowContent() {
 
               {/* Extension Dates & Reason */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 bg-slate-50 dark:bg-slate-955 rounded-2xl border border-slate-150 dark:border-slate-850">
+                <div className="p-3.5 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800">
                   <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{language === 'th' ? 'กำหนดส่งคืนเดิม' : 'Original Due Date'}</span>
                   <p className="font-bold text-slate-700 dark:text-slate-300 mt-1">
                     {new Date(selectedExtensionReview.expectedReturnDate).toLocaleDateString(language === 'th' ? 'th-TH' : 'en-US')}
                   </p>
                 </div>
-                <div className="p-3.5 bg-indigo-50/60 dark:bg-indigo-955/30 rounded-2xl border border-indigo-150 dark:border-indigo-900/40">
+                <div className="p-3.5 bg-indigo-50/60 dark:bg-indigo-950/30 rounded-2xl border border-indigo-200 dark:border-indigo-900/40">
                   <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-wider">{language === 'th' ? 'กำหนดส่งคืนใหม่ที่ขอ' : 'New Requested Due Date'}</span>
                   <p className="font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">
                     {selectedExtensionReview.extendedReturnDate ? new Date(selectedExtensionReview.extendedReturnDate).toLocaleDateString(language === 'th' ? 'th-TH' : 'en-US') : '-'}
@@ -1563,7 +1595,7 @@ function BorrowContent() {
                 </div>
               </div>
 
-              <div className="p-3.5 bg-slate-50 dark:bg-slate-955 rounded-2xl border border-slate-150 dark:border-slate-850">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{language === 'th' ? 'เหตุผลความจำเป็นในการขอยืมต่อ:' : 'Reason for Extension:'}</span>
                 <p className="text-slate-700 dark:text-slate-300 mt-1.5 leading-relaxed font-medium">
                   {selectedExtensionReview.extensionReason || '-'}
@@ -1572,11 +1604,11 @@ function BorrowContent() {
             </div>
 
             {/* 3. FIXED Footer */}
-            <div className="p-4 sm:p-5 border-t border-slate-150 dark:border-slate-800 flex items-center justify-end gap-3 shrink-0 bg-slate-50/80 dark:bg-slate-950/80">
+            <div className="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3 shrink-0 bg-slate-50/80 dark:bg-slate-950/80">
               <button
                 type="button"
                 onClick={() => setSelectedExtensionReview(null)}
-                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
               >
                 {language === 'th' ? 'ปิด' : 'Close'}
               </button>
@@ -1584,7 +1616,7 @@ function BorrowContent() {
                 type="button"
                 disabled={reviewingExtension}
                 onClick={() => handleRejectExtension(selectedExtensionReview)}
-                className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-650 dark:bg-rose-955/20 dark:text-rose-400 border border-rose-200 dark:border-rose-900 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/20 dark:text-rose-400 border border-rose-200 dark:border-rose-900 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
               >
                 {language === 'th' ? 'ปฏิเสธ' : 'Reject'}
               </button>

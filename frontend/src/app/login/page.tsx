@@ -19,7 +19,7 @@ const loginBaseSchema = z.object({
 type LoginForm = z.infer<typeof loginBaseSchema>;
 
 export default function LoginPage() {
-  const { t, language, toggleLanguage } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -98,16 +98,33 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-12 relative overflow-hidden">
-      {/* Language Toggle Button */}
+      {/* Segmented Language Switcher */}
       <div className="absolute top-6 right-6 z-20">
-        <button
-          type="button"
-          onClick={toggleLanguage}
-          className="px-3.5 py-2.5 bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800/50 rounded-xl sm:rounded-full text-[10px] font-extrabold transition-all duration-200 cursor-pointer text-slate-300 hover:text-white font-mono shadow-md"
-          title={language === 'th' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย'}
-        >
-          {language === 'th' ? 'EN' : 'TH'}
-        </button>
+        <div className="relative flex items-center p-0.5 bg-slate-900/80 backdrop-blur-md border border-slate-700/80 rounded-full w-20 h-8 select-none shadow-md">
+          <div
+            className={`absolute top-0.5 bottom-0.5 w-[36px] bg-sky-500 rounded-full transition-transform duration-200 ease-out shadow-sm shadow-sky-500/30 ${
+              language === 'th' ? 'translate-x-0.5' : 'translate-x-[38px]'
+            }`}
+          />
+          <button
+            type="button"
+            onClick={() => setLanguage('th')}
+            className={`relative z-10 w-1/2 text-center text-[10px] font-extrabold font-mono transition-colors cursor-pointer ${
+              language === 'th' ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            TH
+          </button>
+          <button
+            type="button"
+            onClick={() => setLanguage('en')}
+            className={`relative z-10 w-1/2 text-center text-[10px] font-extrabold font-mono transition-colors cursor-pointer ${
+              language === 'en' ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            EN
+          </button>
+        </div>
       </div>
 
       {/* Background Image with overlay */}
@@ -130,7 +147,7 @@ export default function LoginPage() {
 
       <div className="w-full max-w-lg bg-slate-900/85 border border-slate-800/60 rounded-2xl shadow-2xl backdrop-blur-md overflow-hidden relative z-10">
         {/* Brand Header */}
-        <div className="p-8 text-center border-b border-slate-700/50 bg-slate-850/40 flex flex-col items-center justify-center gap-1.5">
+        <div className="p-8 text-center border-b border-slate-700/50 bg-slate-800/40 flex flex-col items-center justify-center gap-1.5">
           <Image
             src="/logo.png?v=3"
             alt={language === 'th' ? 'โลโก้ Thai Inter Flying' : 'Thai Inter Flying Logo'}

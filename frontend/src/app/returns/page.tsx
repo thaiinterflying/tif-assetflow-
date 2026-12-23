@@ -24,6 +24,7 @@ import {
 import Link from 'next/link';
 import PageTransition from '@/components/common/PageTransition';
 import { Skeleton } from '@/components/common/Skeleton';
+import Pagination from '@/components/common/Pagination';
 import { useToast } from '@/components/providers/ToastProvider';
 
 interface AssetReturn {
@@ -63,6 +64,8 @@ export default function ReturnsHistoryPage() {
   const [conditionFilter, setConditionFilter] = useState('ALL');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
 
   useEffect(() => {
     const fetchReturns = async () => {
@@ -151,6 +154,15 @@ export default function ReturnsHistoryPage() {
       return matchesSearch && matchesCondition;
     });
   }, [returns, search, conditionFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, conditionFilter, pageSize]);
+
+  const paginatedReturns = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredReturns.slice(start, start + pageSize);
+  }, [filteredReturns, currentPage, pageSize]);
 
   const hasActiveFilters = search !== '' || conditionFilter !== 'ALL';
 
@@ -528,7 +540,7 @@ export default function ReturnsHistoryPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                {filteredReturns.map((item) => (
+                {paginatedReturns.map((item) => (
                   <tr key={item.id} className="table-row-hover transition-colors">
                     {/* Return Date */}
                     <td className="py-4 px-5 text-slate-600 dark:text-slate-300">
@@ -622,11 +634,20 @@ export default function ReturnsHistoryPage() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredReturns.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[12, 24, 48]}
+          />
         </div>
       ) : (
         /* GRID CARDS VIEW */
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredReturns.map((item, idx) => (
+          {paginatedReturns.map((item, idx) => (
             <div
               key={item.id}
               className={`bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover-lift transition-all flex flex-col justify-between space-y-4 animate-fade-in-up stagger-${Math.min(
@@ -700,6 +721,17 @@ export default function ReturnsHistoryPage() {
             </div>
           ))}
         </div>
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredReturns.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            pageSizeOptions={[12, 24, 48]}
+          />
+        </div>
+        </>
       )}
     </PageTransition>
   );

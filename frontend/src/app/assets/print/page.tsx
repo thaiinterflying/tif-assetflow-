@@ -147,7 +147,7 @@ export default function PrintQrPage() {
                     className={`p-3 border rounded-xl flex items-center gap-3 cursor-pointer transition-all duration-200 ${
                       isSelected
                         ? 'border-sky-500 bg-sky-50/20'
-                        : 'border-slate-150 hover:border-slate-200'
+                        : 'border-slate-200 hover:border-slate-200'
                     }`}
                   >
                     <div className="shrink-0">
@@ -185,7 +185,7 @@ export default function PrintQrPage() {
           </div>
 
           {/* Printable Layout Sheet */}
-          <div className="bg-slate-50 border border-slate-150 p-6 rounded-2xl print:bg-white print:p-0 print:border-none">
+          <div className="bg-slate-50 border border-slate-200 p-6 rounded-2xl print:bg-white print:p-0 print:border-none">
             <h3 className="text-xs font-bold text-slate-500 mb-4 print:hidden">
               {language === 'th' ? 'ตัวอย่างใบพิมพ์สติกเกอร์ (Preview)' : 'Sticker Print Preview'}
             </h3>
