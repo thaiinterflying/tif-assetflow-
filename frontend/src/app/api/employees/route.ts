@@ -25,6 +25,9 @@ export async function GET(request: NextRequest) {
     const employees = await prisma.employee.findMany({
       where: includeInactive ? {} : { isActive: true },
       orderBy: { employeeCode: 'asc' },
+      ...(user.role === Role.ADMIN
+        ? { include: { user: { select: { id: true, email: true, role: true } } } }
+        : {}),
     });
     return NextResponse.json(employees);
   } catch (error: any) {

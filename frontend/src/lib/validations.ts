@@ -65,6 +65,10 @@ export const updateEmployeeSchema = z.object({
   phone: z.string().optional(),
 });
 
+export const resetEmployeePasswordSchema = z.object({
+  password: z.string().min(6, 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร'),
+});
+
 // =================== Users ===================
 
 export const createUserSchema = z.object({

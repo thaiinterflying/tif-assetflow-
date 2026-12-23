@@ -32,6 +32,10 @@ import {
   PhoneCall,
   UserX,
   Trash2,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Dices,
 } from 'lucide-react';
 
 interface EmployeeData {
@@ -43,6 +47,11 @@ interface EmployeeData {
   email: string;
   phone?: string | null;
   isActive: boolean;
+  user?: {
+    id: string;
+    email: string;
+    role: string;
+  } | null;
 }
 
 export default function EmployeesPage() {
@@ -80,6 +89,13 @@ export default function EmployeesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<EmployeeData | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Reset Password Modal State
+  const [resetTarget, setResetTarget] = useState<EmployeeData | null>(null);
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -218,6 +234,83 @@ export default function EmployeesPage() {
       phone: emp.phone || '',
     });
     setIsModalOpen(true);
+  };
+
+  const handleOpenResetPassword = (emp: EmployeeData) => {
+    setResetTarget(emp);
+    setResetPassword('');
+    setResetConfirmPassword('');
+    setShowResetPassword(false);
+  };
+
+  const handleGeneratePassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
+    const array = new Uint32Array(10);
+    crypto.getRandomValues(array);
+    const generated = Array.from(array, (n) => chars[n % chars.length]).join('');
+    setResetPassword(generated);
+    setResetConfirmPassword(generated);
+    setShowResetPassword(true);
+  };
+
+  const handleCopyGeneratedPassword = async () => {
+    if (!resetPassword) return;
+    try {
+      await navigator.clipboard.writeText(resetPassword);
+      toast.success(
+        language === 'th' ? 'คัดลอกรหัสผ่านแล้ว' : 'Password Copied',
+        language === 'th' ? 'สามารถนำไปส่งให้พนักงานได้ทันที' : 'Ready to share with the employee.'
+      );
+    } catch {
+      toast.error(language === 'th' ? 'คัดลอกไม่สำเร็จ' : 'Copy Failed');
+    }
+  };
+
+  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+
+    if (resetPassword.length < 6) {
+      toast.warning(
+        language === 'th' ? 'รหัสผ่านสั้นเกินไป' : 'Password Too Short',
+        language === 'th' ? 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' : 'New password must be at least 6 characters.'
+      );
+      return;
+    }
+
+    if (resetPassword !== resetConfirmPassword) {
+      toast.warning(
+        language === 'th' ? 'รหัสผ่านไม่ตรงกัน' : 'Passwords Do Not Match',
+        language === 'th' ? 'กรุณากรอกช่องยืนยันรหัสผ่านให้ตรงกัน' : 'Confirmation does not match the new password.'
+      );
+      return;
+    }
+
+    setResettingPassword(true);
+    try {
+      await api.post(`/employees/${resetTarget.id}/reset-password`, {
+        password: resetPassword,
+      });
+      toast.success(
+        language === 'th' ? 'รีเซ็ตรหัสผ่านเรียบร้อย' : 'Password Reset',
+        language === 'th'
+          ? `ตั้งรหัสผ่านใหม่ให้ ${resetTarget.firstName} ${resetTarget.lastName} แล้ว`
+          : `Password updated for ${resetTarget.firstName} ${resetTarget.lastName}.`
+      );
+      setResetTarget(null);
+      setResetPassword('');
+      setResetConfirmPassword('');
+    } catch (err: any) {
+      const msg =
+        err.response?.data?.message ||
+        (language === 'th' ? 'ไม่สามารถรีเซ็ตรหัสผ่านได้' : 'Failed to reset password');
+      toast.error(
+        language === 'th' ? 'ดำเนินการไม่สำเร็จ' : 'Operation Failed',
+        Array.isArray(msg) ? msg.join(', ') : msg
+      );
+    } finally {
+      setResettingPassword(false);
+    }
   };
 
   // Save (Create or Update)
@@ -699,6 +792,23 @@ export default function EmployeesPage() {
                         <td className="py-4 px-5 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
+                              type="button"
+                              onClick={() => handleOpenResetPassword(emp)}
+                              disabled={!emp.user}
+                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              title={
+                                emp.user
+                                  ? language === 'th'
+                                    ? 'รีเซ็ตรหัสผ่าน'
+                                    : 'Reset Password'
+                                  : language === 'th'
+                                  ? 'พนักงานท่านนี้ยังไม่มีบัญชีเข้าใช้งานระบบ'
+                                  : 'No linked login account'
+                              }
+                            >
+                              <KeyRound size={14} />
+                            </button>
+                            <button
                               onClick={() => handleOpenEditModal(emp)}
                               className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-sky-500 hover:text-sky-600 text-slate-500 transition-colors cursor-pointer"
                               title="Edit Employee"
@@ -761,6 +871,23 @@ export default function EmployeesPage() {
                     </span>
                     {isAdmin && (
                       <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenResetPassword(emp)}
+                          disabled={!emp.user}
+                          className="p-1 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-400 disabled:opacity-30 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer"
+                          title={
+                            emp.user
+                              ? language === 'th'
+                                ? 'รีเซ็ตรหัสผ่าน'
+                                : 'Reset Password'
+                              : language === 'th'
+                              ? 'พนักงานท่านนี้ยังไม่มีบัญชีเข้าใช้งานระบบ'
+                              : 'No linked login account'
+                          }
+                        >
+                          <KeyRound size={13} />
+                        </button>
                         <button
                           onClick={() => handleOpenEditModal(emp)}
                           className="p-1 border border-slate-200 dark:border-slate-700 hover:border-sky-500 hover:text-sky-600 text-slate-400 rounded-lg transition-colors cursor-pointer"
@@ -1163,6 +1290,165 @@ export default function EmployeesPage() {
                           : language === 'th'
                           ? 'บันทึกข้อมูล'
                           : 'Save Employee'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* RESET PASSWORD MODAL (no backdrop/Escape dismiss to prevent accidental loss) */}
+      {resetTarget &&
+        mounted &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 text-left animate-fade-in"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div
+              className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100 animate-scale-in"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
+                    <KeyRound size={20} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 font-heading">
+                      {language === 'th' ? 'รีเซ็ตรหัสผ่านพนักงาน' : 'Reset Employee Password'}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      {resetTarget.firstName} {resetTarget.lastName} ({resetTarget.user?.email || resetTarget.email})
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setResetTarget(null)}
+                  className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  aria-label={language === 'th' ? 'ปิด' : 'Close'}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <form onSubmit={handleResetPasswordSubmit} className="p-6 space-y-4 text-xs">
+                {/* Quick generate toolbar */}
+                <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60">
+                  <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                    {language === 'th' ? 'ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)' : 'Set a new password (min 6 chars)'}
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleGeneratePassword}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 text-[11px] font-semibold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                    >
+                      <Dices size={13} />
+                      <span>{language === 'th' ? 'สุ่มรหัส' : 'Generate'}</span>
+                    </button>
+                    {resetPassword && (
+                      <button
+                        type="button"
+                        onClick={handleCopyGeneratedPassword}
+                        className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                        title={language === 'th' ? 'คัดลอกรหัสผ่าน' : 'Copy password'}
+                      >
+                        <Copy size={13} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* New Password */}
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    {language === 'th' ? 'รหัสผ่านใหม่ *' : 'New Password *'}
+                  </label>
+                  <div className="relative">
+                    <Lock size={15} className="absolute inset-y-0 left-3.5 my-auto text-slate-400" />
+                    <input
+                      type={showResetPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={resetPassword}
+                      onChange={(e) => setResetPassword(e.target.value)}
+                      placeholder={language === 'th' ? 'กรอกรหัสผ่านใหม่' : 'Enter new password'}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-10 pr-10 py-2.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetPassword((v) => !v)}
+                      className="absolute inset-y-0 right-3 my-auto text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      aria-label={showResetPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showResetPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Confirm New Password */}
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    {language === 'th' ? 'ยืนยันรหัสผ่านใหม่ *' : 'Confirm New Password *'}
+                  </label>
+                  <div className="relative">
+                    <Lock size={15} className="absolute inset-y-0 left-3.5 my-auto text-slate-400" />
+                    <input
+                      type={showResetPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={resetConfirmPassword}
+                      onChange={(e) => setResetConfirmPassword(e.target.value)}
+                      placeholder={language === 'th' ? 'กรอกรหัสผ่านใหม่อีกครั้ง' : 'Re-enter new password'}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+                  {resetConfirmPassword && resetPassword !== resetConfirmPassword && (
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                      {language === 'th' ? 'รหัสผ่านไม่ตรงกัน' : 'Passwords do not match'}
+                    </p>
+                  )}
+                </div>
+
+                {/* Footer */}
+                <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <span className="text-[10px] text-slate-400 inline-flex items-center gap-1">
+                    <Lock size={11} className="text-indigo-500" />
+                    Audit Logs
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setResetTarget(null)}
+                      className="px-4 py-2 rounded-xl font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                    >
+                      {language === 'th' ? 'ยกเลิก' : 'Cancel'}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={resettingPassword}
+                      className="px-5 py-2 bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold rounded-xl shadow-md shadow-indigo-500/20 transition-all cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                    >
+                      {resettingPassword ? (
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <KeyRound size={14} />
+                      )}
+                      <span>
+                        {resettingPassword
+                          ? language === 'th'
+                            ? 'กำลังบันทึก...'
+                            : 'Updating...'
+                          : language === 'th'
+                          ? 'บันทึกรหัสผ่านใหม่'
+                          : 'Reset Password'}
                       </span>
                     </button>
                   </div>
